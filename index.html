@@ -93,8 +93,27 @@ body{display:flex;flex-direction:column;justify-content:space-between;
 
 <script src="messages.js"></script>
 <script>
+/*
+ Are we there yet? A guide to this script, in the order it appears:
+  1. Settings and shared state
+  2. Reading GPX files and building the route
+  3. Matching GPS fixes to the route (onFix)
+  4. Step estimating for poor GPS
+  5. Pace, ETA, and saving/resuming progress
+  6. Drawing the screen (render) and the message area
+  7. Simulator
+  8. Choosing, adding and removing routes
+  9. Start-up
+ Distances are in metres and times in milliseconds unless stated.
+ "shown" is the progress along the route that is displayed; it only ever goes up.
+ The wording of the messages lives in messages.js.
+*/
 (function(){
 'use strict';
+// ===== 1. Settings and shared state =====
+// MI = metres per mile, R = Earth radius, DIR = bundled routes folder, KEY = remembers the chosen route
+// route = {p: points, x/y: flat-map coordinates, cum: distance to each point, cp: checkpoints}; total = route length
+// last = last GPS-matched position along the route; offCount = off-route fixes in a row
 var VERSION='v0.7.0', MI=1609.344, R=6371008.8, DIR='routes/', KEY='rt.route';
 var route=null,total=0,shown=0,last=null,offCount=0,useKm=false;
 var routes=null,cur=null,curName='',routeMsg='Loading route…',loadId=0,userRoutes=[],pickMsg=null,msgEl=null;
@@ -107,12 +126,15 @@ var goodT=0,stride=0.7,steps=0,lastStepT=0,motionOn=false,learnS=null,learnN=0,g
 function now(){return Date.now()+clockOffset}
 function $(i){return document.getElementById(i)}
 function rad(x){return x*Math.PI/180}
+// ===== 2. Reading GPX files and building the route =====
+// Distance between two [lat,lon] points (haversine formula)
 function hav(a,b){
  var dl=rad(b[0]-a[0]),dn=rad(b[1]-a[1]);
  var h=Math.pow(Math.sin(dl/2),2)+Math.cos(rad(a[0]))*Math.cos(rad(b[0]))*Math.pow(Math.sin(dn/2),2);
  return 2*R*Math.asin(Math.sqrt(h));
 }
 function r6(x){return Math.round(x*1e6)/1e6}
+// Route points from a GPX document: track points, or route points if there is no track
 function ptsFrom(d){
  var n=d.getElementsByTagName('trkpt'); if(!n.length) n=d.getElementsByTagName('rtept');
  var p=[];
@@ -146,6 +168,7 @@ function thin(p){
  if(hav(o[o.length-1],l)>0) o.push(l);
  return o;
 }
+// Prepare a route for matching: flat-map coordinates (accurate enough over a walk) and running distance
 function build(p){
  var kx=111320*Math.cos(rad(p[0][0])),ky=110540;
  route={p:p,kx:kx,ky:ky,x:[],y:[],cum:[0],cp:[]};
@@ -189,6 +212,8 @@ function setCp(w){
  tgt.push({n:fin?fin.n:'Finish',s:total});
  route.cp=interior?tgt:[];
 }
+// ===== 3. Matching GPS fixes to the route =====
+// Called for every position. a = reported accuracy in metres. Real fixes are ignored while simulating.
 function onFix(lat,lon,a,fromSim){
  if(simT&&!fromSim) return;
  lastFixT=now(); acc=a;
@@ -223,13 +248,19 @@ function learnStride(s){
  if(st>0.4&&st<1.2){stride=0.7*stride+0.3*st;try{localStorage.setItem('rt.stride',stride.toFixed(3))}catch(e){}}
  learnS=s;learnN=steps;
 }
+// How close to the end counts as finished (also used for reaching a checkpoint): 25 m, less on short routes
 function finishTol(){return Math.max(8,Math.min(25,total*0.05));}
+// ===== 4. Step estimating for poor GPS =====
+// True when: on route, started, no good fix for 10 s, and a step detected in the last 5 s
 function estimating(){return !!route&&!off&&base!==null&&now()-goodT>10000&&now()-lastStepT<5000;}
 // One walking step. Estimates never reach the finish: only GPS can say you have finished.
 function step(){
  steps++;lastStepT=now();
  if(estimating()) shown=Math.max(shown,Math.min(total-finishTol()-1,shown+stride));
 }
+// Simple step detector: a step is a jolt more than 1.2 m/s2 above the running average (which is mostly gravity).
+// Steps must be at least 0.3 s apart, and the signal must settle again before the next one counts.
+// Raise 1.2 if it over-counts, lower it if it misses steps.
 function onMotion(e){
  var g=e.accelerationIncludingGravity;
  if(!g||g.x===null||simT) return;
@@ -243,6 +274,7 @@ function onMotion(e){
   lastPeakT=t;
  }
 }
+// Start receiving motion data. iOS only allows it after the user taps the button (enableMotion).
 function listenMotion(){if(!motionOn){motionOn=true;window.addEventListener('devicemotion',onMotion);}$('motion').style.display='none';}
 window.enableMotion=function(){
  DeviceMotionEvent.requestPermission().then(function(r){
@@ -250,6 +282,8 @@ window.enableMotion=function(){
  }).catch(function(){$('motion').textContent='Could not turn on step estimating';});
 };
 // ---- pace and ETA
+// ===== 5. Pace, ETA, saving and resuming =====
+// Start the clock once 30 m past the first position, then sample progress every 5 s, keeping about 10 minutes
 function track(){
  var t=now();
  if(!route||base===null) return;
@@ -257,6 +291,8 @@ function track(){
  if(t-hist[hist.length-1][0]>=5000) hist.push([t,shown]);
  while(hist.length>2&&hist[1][0]<=t-WINDOW_MS) hist.shift();
 }
+// cur = pace over the recent window, avg = pace since the start (both m/s); eta is based on avg.
+// Returns null for the first 3 minutes.
 function paceInfo(){
  if(!t0||now()-t0<MIN_PACE_MS) return null;
  var t=now(),h=hist[0],cur=Math.max(0,shown-h[1])/((t-h[0])/1000),avg=(shown-s0)/((t-t0)/1000);
@@ -304,6 +340,8 @@ function drawBar(bar,fill,txtl,txtd,fillPct,big,cap){
  txtd.style.width=bar.clientWidth+'px';
  var sz=fitSize(big,bar); setLayer(txtl,big,cap,sz); setLayer(txtd,big,cap,sz);
 }
+// ===== 6. Drawing the screen =====
+// Runs twice a second: progress bar, checkpoint bar, GPS strip, message area, debug line
 function render(){
  track();
  var tol=finishTol(), done=total&&shown>=total-tol;
@@ -390,6 +428,9 @@ function pointAt(s){
  var f=(s-c[i])/((c[i+1]-c[i])||1),a=route.p[i],b=route.p[i+1];
  return [a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f];
 }
+// ===== 7. Simulator =====
+// Replays the route at about 60x speed with a rest at 35% and a GPS dropout at 60%.
+// simT: null = off, timer id = running, -1 = finished but not yet dismissed. Nothing is saved while it is on.
 function stopSim(){
  if(!simT) return;
  clearInterval(simT);simT=null;clockOffset=0;
@@ -419,6 +460,8 @@ window.restartWalk=function(){
 };
 window.toggleUnits=function(){useKm=!useKm;};
 
+// ===== 8. Choosing, adding and removing routes =====
+// Storage calls are wrapped in try/catch because the browser can refuse them
 function store(v){try{localStorage.setItem(KEY,v)}catch(e){}}
 function unstore(){try{localStorage.removeItem(KEY)}catch(e){}}
 function fetchTxt(u){return fetch(u).then(function(r){if(!r.ok) throw new Error('http');return r.text()})}
@@ -543,6 +586,8 @@ window.showPicker=function(){
  if(route){var c=el('button','x','Cancel');c.onclick=hidePicker;}
  p.style.display='block';p.scrollTop=0;
 };
+// ===== 9. Start-up =====
+// Load the route list, reopen the last route (or the only one), otherwise show the picker
 (function init(){
  var saved=null;try{saved=localStorage.getItem(KEY)}catch(e){}
  userRoutes=loadUser();
