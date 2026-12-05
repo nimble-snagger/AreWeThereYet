@@ -114,7 +114,7 @@ body{display:flex;flex-direction:column;justify-content:space-between;
 // MI = metres per mile, R = Earth radius, DIR = bundled routes folder, KEY = remembers the chosen route
 // route = {p: points, x/y: flat-map coordinates, cum: distance to each point, cp: checkpoints}; total = route length
 // last = last GPS-matched position along the route; offCount = off-route fixes in a row
-var VERSION='v0.7.0', MI=1609.344, R=6371008.8, DIR='routes/', KEY='rt.route';
+var VERSION='v0.7.1', MI=1609.344, R=6371008.8, DIR='routes/', KEY='rt.route';
 var route=null,total=0,shown=0,last=null,offCount=0,useKm=false;
 var routes=null,cur=null,curName='',routeMsg='Loading route…',loadId=0,userRoutes=[],pickMsg=null,msgEl=null;
 var lastFixT=0,acc=null,dev=null,gpsMsg='',simT=null,off=false;

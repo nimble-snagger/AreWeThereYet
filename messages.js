@@ -68,7 +68,7 @@ var CHEERS=[
 "Brilliant effort. Now do that again, a few thousand times.",
 "Don't stop now, you'll only have to start again.",
 "A little less chatter, a little more clatter of boots.",
-"Actually, chatter all you like. Just keep moving.",
+"Chat all you like, as long as your feet keep up.",
 "If you're happy and you know it, keep on walking.",
 "Snack break? Eat it on the move, superstar.",
 "You're a walking machine. Please do not beep.",
@@ -94,7 +94,7 @@ var UNITS=[
 [1.5,"{n} very relaxed sheep"],
 [23.77,"{n} tennis courts"],
 [20.12,"{n} cricket pitches"],
-[73,"{n} jumbo jets, wingtip to nose"],
+[73,"{n} jumbo jets, nose to tail"],
 [0.0225,"{n} pound coins"],
 [0.6,"{n} sausage dogs"],
 [4,"{n} small cars, parked politely"]
@@ -102,14 +102,14 @@ var UNITS=[
 // Other comparisons: each is a function of metres left, returning a sentence.
 function big(v){return Math.round(v).toLocaleString('en-GB');}
 var ODD=[
-function(m){return "Only "+(m/1.496e11*100).toFixed(7)+"% of the way to the Sun to go.";},
-function(m){return "Only "+(m/3.844e8*100).toFixed(4)+"% of the way to the Moon to go.";},
+function(m){return "What's left is just "+(m/1.496e11*100).toFixed(7)+"% of the distance to the Sun.";},
+function(m){return "What's left is just "+(m/3.844e8*100).toFixed(4)+"% of the distance to the Moon.";},
 function(m){return "Light would do the rest in "+big(m/299.8)+" millionths of a second. Show-off.";},
 function(m){return "A snail would need about "+big(m/3.6)+" hours to finish. You can beat that.";},
-function(m){return "A cheetah could sprint it in "+big(m/30)+" seconds, then need a long lie down.";},
+function(m){return "If a cheetah could keep sprinting, it'd finish in "+big(m/30)+" seconds.";},
 function(m){return "What's left is "+(m/8849).toFixed(1)+" times the height of Everest, but flatter. Mostly.";},
 function(m){return "Roughly "+big(m/0.7)+" more steps. Don't count them. Or do.";},
 function(m){return "A tortoise would take about "+(m/0.07/3600).toFixed(0)+" hours from here.";},
-function(m){return "That's "+(m/408000*100).toFixed(2)+"% of the height of the Space Station.";},
+function(m){return "That's "+(m/408000*100).toFixed(2)+"% of the way up to the Space Station.";},
 function(m){return "Sound would cover it in "+big(m/343)+" seconds. Try shouting.";}
 ];
