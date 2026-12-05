@@ -18,9 +18,9 @@ body{display:flex;flex-direction:column;justify-content:space-between;
  padding:calc(env(safe-area-inset-top,0px) + 2vh) 5vw calc(env(safe-area-inset-bottom,0px) + 1.5vh)}
 #bar,#bar2{position:relative;background:var(--track);border-radius:4vw;overflow:hidden;
  isolation:isolate;-webkit-transform:translateZ(0);transform:translateZ(0)}
-#bar{flex:1 1 auto;min-height:30vh;margin:2vh 0}
-#bar2{height:min(17vh,24vw);background:var(--track2)}
-#cp{display:none;margin:0 0 2vh}
+#bar{flex:1 1 auto;min-height:24vh;margin:1vh 0 1.5vh}
+#bar2{height:min(16vh,24vw);background:var(--track2)}
+#cp{display:none;margin:0 0 1.5vh}
 #cplabel{margin:0 0 1vh;font-size:min(5.4vw,3.4vh);font-weight:800;line-height:1.2}
 #fill,#fill2{position:absolute;left:0;top:0;bottom:0;width:0;background:var(--green);overflow:hidden;transition:width .5s linear}
 #fill2{background:var(--blue)}
@@ -31,8 +31,18 @@ body{display:flex;flex-direction:column;justify-content:space-between;
 #txtd2{color:#02101f}
 .cap{font-size:.28em;font-weight:700;margin-top:.12em}
 #meas{position:absolute;left:-9999px;top:0;visibility:hidden;white-space:nowrap;font-size:100px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1}
-#status{text-align:center;font-size:min(6vw,4.5vh);font-weight:700;min-height:1.3em;color:var(--green)}
-#status.warn{color:var(--warn)}
+#gps{height:5vh;border-radius:2vw;display:flex;align-items:center;justify-content:center;font-size:2.6vh;font-weight:800;color:#000;background:var(--warn)}
+#gps.good{background:var(--green)}
+#gps.none{background:#ff4d4d}
+#msg{height:19vh;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;
+ font-weight:800;line-height:1.2;color:var(--ink)}
+#msg.warn{color:var(--warn)}
+#msg.pace{color:var(--green);font-variant-numeric:tabular-nums}
+#msg div{max-width:100%}
+#msg.pace small{font-size:1em;color:var(--ink)}
+#msg small{display:block;font-size:.55em;color:var(--dim);margin-top:.2em}
+#motion{display:none;width:100%;margin:0 0 .6vh;padding:1.4vh;font:inherit;font-size:2.4vh;font-weight:800;color:var(--ink);
+ background:var(--track2);border:2px solid var(--blue);border-radius:2vw}
 #dbg{font:11px/1.4 Menlo,monospace;color:var(--dim);text-align:center}
 #dbg button{font:inherit;color:var(--dim);background:none;border:1px solid var(--dim);border-radius:4px;padding:3px 10px;margin:4px 3px 0}
 #picker{display:none;position:fixed;top:0;left:0;right:0;bottom:0;z-index:10;background:var(--bg);overflow-y:auto;
@@ -73,19 +83,28 @@ body{display:flex;flex-direction:column;justify-content:space-between;
  </div>
 </div>
 <span id="meas"></span>
-<div id="status">Loading route…</div>
+<div id="gps">Waiting for GPS…</div>
+<div id="msg">Loading route…</div>
+<button id="motion" onclick="enableMotion()">Tap to turn on step estimating (for poor GPS)</button>
 <div id="dbg"><div id="dbgline"></div>
- <button onclick="showPicker()">Route</button><button onclick="simToggle()">Simulate</button><button onclick="resetProgress()">Reset</button></div>
+ <button onclick="showPicker()">Route</button><button onclick="simToggle()">Simulate</button></div>
 
 <div id="picker"></div>
 
+<script src="messages.js"></script>
 <script>
 (function(){
 'use strict';
-var VERSION='v0.6.0', MI=1609.344, R=6371008.8, DIR='routes/', KEY='rt.route';
+var VERSION='v0.7.0', MI=1609.344, R=6371008.8, DIR='routes/', KEY='rt.route';
 var route=null,total=0,shown=0,last=null,offCount=0,useKm=false;
 var routes=null,cur=null,curName='',routeMsg='Loading route…',loadId=0,userRoutes=[],pickMsg=null,msgEl=null;
 var lastFixT=0,acc=null,dev=null,gpsMsg='',simT=null,off=false;
+// Walk timing: s0/t0 are where and when walking began; hist holds [time, distance] samples for current pace
+var base=null,t0=0,s0=0,hist=[],clockOffset=0,lastSave=0;
+var PROG='rt.progress',RESUME_MS=6*3600e3,WINDOW_MS=600e3,MIN_PACE_MS=180e3;
+// Step-based dead reckoning
+var goodT=0,stride=0.7,steps=0,lastStepT=0,motionOn=false,learnS=null,learnN=0,gArm=true,gBase=9.81,lastPeakT=0;
+function now(){return Date.now()+clockOffset}
 function $(i){return document.getElementById(i)}
 function rad(x){return x*Math.PI/180}
 function hav(a,b){
@@ -172,10 +191,10 @@ function setCp(w){
 }
 function onFix(lat,lon,a,fromSim){
  if(simT&&!fromSim) return;
- lastFixT=Date.now(); acc=a;
+ lastFixT=now(); acc=a;
  if(!route||a>100) return;
  var lo=0,hi=total;
- if(last!==null&&offCount<30){lo=last-50;hi=last+800+150*offCount;}
+ if(last!==null&&offCount<30){lo=last-50;hi=Math.max(last+800+150*offCount,shown+800);}
  var c=candidates(lat,lon,lo,hi); if(!c.length) return;
  var dmin=Infinity,i,best=null,bc=Infinity;
  for(i=0;i<c.length;i++) if(c[i].d<dmin) dmin=c[i].d;
@@ -190,7 +209,73 @@ function onFix(lat,lon,a,fromSim){
  dev=best.d;
  if(best.d>Math.max(50,2*a)){offCount++;off=true;return;}
  off=false;offCount=0;last=best.s;
+ if(base===null) base=Math.max(shown,best.s);
  if(best.s>shown) shown=best.s;
+ if(a<=50) goodT=now();
+ if(a<=20&&!fromSim) learnStride(best.s);
+}
+// While GPS is good, compare distance moved with steps counted to learn stride length
+function learnStride(s){
+ if(learnS===null||s<learnS){learnS=s;learnN=steps;return;}
+ var n=steps-learnN;
+ if(n<100) return;
+ var st=(s-learnS)/n;
+ if(st>0.4&&st<1.2){stride=0.7*stride+0.3*st;try{localStorage.setItem('rt.stride',stride.toFixed(3))}catch(e){}}
+ learnS=s;learnN=steps;
+}
+function finishTol(){return Math.max(8,Math.min(25,total*0.05));}
+function estimating(){return !!route&&!off&&base!==null&&now()-goodT>10000&&now()-lastStepT<5000;}
+// One walking step. Estimates never reach the finish: only GPS can say you have finished.
+function step(){
+ steps++;lastStepT=now();
+ if(estimating()) shown=Math.max(shown,Math.min(total-finishTol()-1,shown+stride));
+}
+function onMotion(e){
+ var g=e.accelerationIncludingGravity;
+ if(!g||g.x===null||simT) return;
+ var m=Math.sqrt(g.x*g.x+g.y*g.y+g.z*g.z),t=Date.now();
+ gBase+=0.05*(m-gBase);
+ var d=m-gBase;
+ if(d<0.3) gArm=true;
+ if(gArm&&d>1.2&&t-lastPeakT>300){
+  gArm=false;
+  if(t-lastPeakT<1500) step(); // only rhythmic movement counts, not single bumps
+  lastPeakT=t;
+ }
+}
+function listenMotion(){if(!motionOn){motionOn=true;window.addEventListener('devicemotion',onMotion);}$('motion').style.display='none';}
+window.enableMotion=function(){
+ DeviceMotionEvent.requestPermission().then(function(r){
+  if(r==='granted') listenMotion(); else $('motion').textContent='Motion access refused: GPS only';
+ }).catch(function(){$('motion').textContent='Could not turn on step estimating';});
+};
+// ---- pace and ETA
+function track(){
+ var t=now();
+ if(!route||base===null) return;
+ if(!t0){ if(shown<base+30) return; t0=t;s0=base;hist=[[t,base]]; }
+ if(t-hist[hist.length-1][0]>=5000) hist.push([t,shown]);
+ while(hist.length>2&&hist[1][0]<=t-WINDOW_MS) hist.shift();
+}
+function paceInfo(){
+ if(!t0||now()-t0<MIN_PACE_MS) return null;
+ var t=now(),h=hist[0],cur=Math.max(0,shown-h[1])/((t-h[0])/1000),avg=(shown-s0)/((t-t0)/1000);
+ return {cur:cur,avg:avg,eta:avg>0.2?new Date(t+(total-shown)/avg*1000):null};
+}
+function two(n){return (n<10?'0':'')+n;}
+// ---- saving progress, so a reload or accidental close can carry on
+function save(){
+ if(simT||!route||(!shown&&!t0)) return;
+ try{localStorage.setItem(PROG,JSON.stringify({key:cur,total:Math.round(total),at:Date.now(),shown:shown,last:last,base:base,t0:t0,s0:s0,hist:hist}))}catch(e){}
+}
+function clearSaved(){try{localStorage.removeItem(PROG)}catch(e){}}
+function restore(){
+ try{
+  var p=JSON.parse(localStorage.getItem(PROG));
+  if(!p||p.key!==cur||p.total!==Math.round(total)||Date.now()-p.at>RESUME_MS) return;
+  shown=p.shown;last=p.last;base=p.base;t0=p.t0;s0=p.s0;hist=p.hist||[];
+  offCount=30; // search the whole route on the next fix: we may have walked on while closed
+ }catch(e){}
 }
 function fmt(m,tot){
  if(tot===undefined) tot=total;
@@ -220,12 +305,13 @@ function drawBar(bar,fill,txtl,txtd,fillPct,big,cap){
  var sz=fitSize(big,bar); setLayer(txtl,big,cap,sz); setLayer(txtd,big,cap,sz);
 }
 function render(){
- var tol=Math.max(8,Math.min(25,total*0.05)), done=total&&shown>=total-tol;
+ track();
+ var tol=finishTol(), done=total&&shown>=total-tol;
  var cp=route&&route.cp&&route.cp.length?route.cp:null;
  $('cp').style.display=cp?'block':'none'; // show the checkpoint bar first so the main bar is measured at its final size
  // Percentage moves in 0.2% steps, always rounded down, and only reaches 100% when finished
- var steps=total?Math.min(499,Math.floor(shown/total*500)):0;
- var pctTxt=!route?'--%':(done?'100%':(steps/5).toFixed(1)+'%');
+ var pctSteps=total?Math.min(499,Math.floor(shown/total*500)):0;
+ var pctTxt=!route?'--%':(done?'100%':(pctSteps/5).toFixed(1)+'%');
  var showDist=!!route&&!done&&Math.floor((Date.now()-T0)/ALT_MS)%2===1;
  var big=showDist?fmt(Math.max(0,total-shown)):pctTxt, cap=!route?'':(showDist?'to go':'complete');
  drawBar($('bar'),$('fill'),$('txtl'),$('txtd'),total?(done?100:shown/total*100):0,big,cap);
@@ -238,37 +324,99 @@ function render(){
   drawBar($('bar2'),$('fill2'),$('txtl2'),$('txtd2'),done?100:frac*100,
    showDist?fmt(Math.max(0,en-shown)):legPct+'%',showDist?'to go':'complete');
  }
- var age=lastFixT?Math.round((Date.now()-lastFixT)/1000):null, s=$('status'), msg='', warn=true;
- if(!route) msg=routeMsg||gpsMsg||'Loading route…';
- else if(gpsMsg) msg=gpsMsg;
- else if(age===null) msg='Waiting for GPS…';
- else if(age>15) msg='GPS signal lost';
- else if(acc>100) msg='Weak GPS';
- else if(off) msg='Off route';
- else if(done) {msg='Finished!';warn=false;}
- else {msg='On route';warn=false;}
- s.textContent=msg; s.className=warn?'warn':'';
+ var age=lastFixT?Math.round((now()-lastFixT)/1000):null;
+ // GPS strip: GPS wording only
+ var g=$('gps'),gt,gc='';
+ if(gpsMsg){gt=gpsMsg;gc='none';}
+ else if(age===null) gt='Waiting for GPS…';
+ else if(age<=15&&acc<=50){gt='GPS good';gc='good';}
+ else if(estimating()) gt='Poor GPS: estimating from steps';
+ else if(age<=15&&acc<=100) gt='Weak GPS';
+ else {gt=age>15?'No GPS signal':'GPS too weak';gc='none';}
+ g.textContent=gt;g.className=gc;
+ renderMsg(done);
  $('dbgline').textContent=VERSION+(curName?' | '+curName:'')+' | acc '+(acc===null?'-':Math.round(acc)+'m')+' | fix '+(age===null?'-':age+'s')+
   ' | pos '+(shown/1000).toFixed(2)+'/'+(total/1000).toFixed(2)+'km | off-route by '+(dev===null?'-':Math.round(dev)+'m')+
-  (simT?' | SIM':'');
+  ' | steps '+steps+' @ '+stride.toFixed(2)+'m'+(simT?' | SIM':'');
+ if(Date.now()-lastSave>5000){lastSave=Date.now();save();}
+}
+// ---- message area: warnings first, otherwise pace/ETA taking turns with cheers and comparisons
+var SLOTS=['pace','cheer','pace','compare'],DUR={pace:10000,cheer:12000,compare:12000};
+var slot=0,slotT=0,slotText='',bags={},msgKey='';
+function pick(name,list){ // shuffled: everything is shown once before anything repeats
+ var b=bags[name];
+ if(!b||!b.length){
+  b=bags[name]=list.slice();
+  for(var i=b.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),x=b[i];b[i]=b[j];b[j]=x;}
+ }
+ return b.pop();
+}
+function comparison(m){
+ var c=pick('cmp',UNITS.concat(ODD));
+ if(typeof c==='function') return c(m);
+ return 'Still to go: '+c[1].replace('{n}',big(m/c[0]))+'.';
+}
+function nextSlot(){
+ slot=(slot+1)%SLOTS.length;slotT=Date.now();
+ var k=SLOTS[slot],m=total-shown;
+ slotText=k==='cheer'?pick('cheer',CHEERS):k==='compare'?(m>600?comparison(m):pick('cheer',CHEERS)):'';
+}
+function show(main,sub,cls){
+ var el=$('msg'),key=main+'|'+sub+'|'+cls+'|'+el.clientWidth+'x'+el.clientHeight;
+ if(key===msgKey) return;
+ msgKey=key;el.className=cls||'';el.innerHTML='';
+ var d=document.createElement('div');d.textContent=main;el.appendChild(d);
+ if(sub){var sm=document.createElement('small');sm.textContent=sub;d.appendChild(sm);}
+ var sz=Math.floor(Math.min(el.clientHeight*0.3,el.clientWidth*0.075));
+ d.style.fontSize=sz+'px';
+ while(sz>12&&(d.offsetHeight>el.clientHeight||d.scrollWidth>el.clientWidth)){sz-=2;d.style.fontSize=sz+'px';}
+}
+function renderMsg(done){
+ if(!route) return show(routeMsg||'Loading route…','','warn');
+ if(done) return show('You made it! Finished!',t0?'Brilliant walking, everyone.':'','pace');
+ if(off) return show('Off route','Head back to the planned path','warn');
+ if(base===null) return show('Waiting to find you on the route…','','');
+ if(!slotT||Date.now()-slotT>=DUR[SLOTS[slot]]) nextSlot();
+ if(SLOTS[slot]!=='pace') return show(slotText,'','');
+ if(!t0) return show('Ready when you are. Start walking!','','pace');
+ var p=paceInfo();
+ if(!p) return show('Working out pace…','','pace');
+ var v=p.cur*3600/(useKm?1000:MI);
+ show('Current pace '+v.toFixed(1)+(useKm?' km/h':' mph'),
+  p.eta?'ETA '+two(p.eta.getHours())+':'+two(p.eta.getMinutes()):'ETA: get moving to find out','pace');
 }
 function pointAt(s){
  var c=route.cum,i=0; while(i<c.length-2&&c[i+1]<s) i++;
  var f=(s-c[i])/((c[i+1]-c[i])||1),a=route.p[i],b=route.p[i+1];
  return [a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f];
 }
+function stopSim(){
+ if(!simT) return;
+ clearInterval(simT);simT=null;clockOffset=0;
+ resetProgress();if(route) restore(); // put the real walk back
+}
 window.simToggle=function(){
  if(!route) return;
- if(simT){clearInterval(simT);simT=null;return;}
- resetProgress(); var s=0;
+ if(simT){stopSim();return;}
+ save();resetProgress();slotT=0;
+ var s=0,rest=0,drop=0,rested=false,dropped=false;
  simT=setInterval(function(){
-  s+=total/240; if(s>=total){s=total;}
+  clockOffset+=14750; // each quarter-second tick is 15 s of walking
+  if(!rested&&s>total*0.35){rested=true;rest=24;}
+  if(!dropped&&s>total*0.6){dropped=true;drop=16;}
+  if(rest>0) rest--; else s=Math.min(total,s+15*1.35);
   var p=pointAt(s);
-  onFix(p[0]+(Math.random()-.5)*6e-5,p[1]+(Math.random()-.5)*1e-4,8,true);
-  if(s>=total){clearInterval(simT);simT=null;}
+  if(drop>0){drop--;for(var i=0;i<29;i++) step();} // no fixes: steps only
+  else onFix(p[0]+(Math.random()-.5)*6e-5,p[1]+(Math.random()-.5)*1e-4,8,true);
+  render();
+  if(s>=total){clearInterval(simT);simT=-1;} // stay finished until Simulate is tapped again
  },250);
 };
-window.resetProgress=function(){shown=0;last=null;offCount=0;off=false;dev=null;};
+window.resetProgress=function(){shown=0;last=null;offCount=0;off=false;dev=null;base=null;t0=0;s0=0;hist=[];goodT=0;lastFixT=0;acc=null;learnS=null;slotT=0;};
+window.restartWalk=function(){
+ if(!confirm('Restart the walk? Progress, pace and timing will be cleared.')) return;
+ stopSim();clearSaved();resetProgress();hidePicker();
+};
 window.toggleUnits=function(){useKm=!useKm;};
 
 function store(v){try{localStorage.setItem(KEY,v)}catch(e){}}
@@ -289,25 +437,25 @@ function allRoutes(){
 }
 function loadRoute(f,name){
  var id=++loadId;
- if(simT){clearInterval(simT);simT=null;}
+ stopSim();
  route=null;total=0;resetProgress();cur=f;curName=name||f;routeMsg='Loading route…';
  return fetchTxt(DIR+f).then(function(t){
   if(id!==loadId) return;
   var g=parseFull(t),p=g.pts; if(p.length<2) throw new Error('no points');
-  build(p);setCp(g.wpts);routeMsg='';store(f);
+  build(p);setCp(g.wpts);routeMsg='';store(f);restore();
  }).catch(function(){if(id===loadId) routeMsg='Route file failed to load';});
 }
 function loadUserRoute(r){
  ++loadId;
- if(simT){clearInterval(simT);simT=null;}
+ stopSim();
  route=null;total=0;resetProgress();cur='user:'+r.id;curName=r.name;
- build(r.pts);setCp(r.w);routeMsg='';store(cur);
+ build(r.pts);setCp(r.w);routeMsg='';store(cur);restore();
 }
 function openRoute(r){if(r.pts) loadUserRoute(r); else loadRoute(r.file,r.name);}
 function selectRoute(r){
  if(route&&r.key===cur){hidePicker();return;}
  if(route&&shown>0&&!confirm('Switch route? Progress will reset.')) return;
- hidePicker();openRoute(r);
+ hidePicker();stopSim();if(route) clearSaved();openRoute(r);
 }
 function hidePicker(){pickMsg=null;$('picker').style.display='none';}
 function setMsg(t,err){
@@ -374,6 +522,7 @@ window.showPicker=function(){
   b.onclick=function(){selectRoute(r)};
   if(r.user){var x=el('button','rm','Remove',row);x.onclick=function(){removeRoute(r)};}
  });
+ if(route){var rs=el('button','act','Restart walk');rs.onclick=restartWalk;}
  el('h3','','Add a route');
  fi=el('input'); fi.type='file'; fi.style.display='none';
  fi.onchange=function(){
@@ -421,6 +570,12 @@ if(navigator.geolocation){
 function wake(){if('wakeLock' in navigator) navigator.wakeLock.request('screen').catch(function(){});}
 wake(); document.addEventListener('visibilitychange',function(){if(!document.hidden) wake();});
 if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function(){});
+try{var sv=parseFloat(localStorage.getItem('rt.stride'));if(sv>0.4&&sv<1.2) stride=sv;}catch(e){}
+if(window.DeviceMotionEvent){
+ if(typeof DeviceMotionEvent.requestPermission==='function') $('motion').style.display='block'; else listenMotion();
+}
+window.addEventListener('pagehide',save);
+document.addEventListener('visibilitychange',function(){if(document.hidden) save();});
 setInterval(render,500); render();
 })();
 </script>

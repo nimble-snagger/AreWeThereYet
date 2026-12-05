@@ -4,7 +4,7 @@ A phone web app that shows live progress along a pre-planned walking route, big 
 
 It works offline once loaded, uses only the phone's GPS, and is hosted for free on GitHub Pages. Live app: **https://nimble-snagger.github.io/AreWeThereYet/**
 
-Current version: **v0.6.0**.
+Current version: **v0.7.0**.
 
 ## What it does
 
@@ -14,7 +14,8 @@ Current version: **v0.6.0**.
 - Moves in 0.2% steps, always rounded down. It only shows 100% when you have finished.
 - Shows distances in metres (rounded to 5 m) for the last 160 m of a leg or route, instead of "0.0 mi".
 - Shows a second, blue **checkpoint bar** below the main one when the route has named waypoints (see below).
-- Shows a status line: `On route`, `Off route`, `Weak GPS`, `GPS signal lost`, `Waiting for GPS…` or `Finished!`.
+- Shows a GPS strip: green (good), orange (weak, or estimating from steps) or red (no usable GPS).
+- Shows a message area with current pace and ETA, taking turns with encouragements and distance comparisons. `Off route` and `Finished` take priority.
 - Keeps the screen awake while it is open.
 - Remembers the last route you chose and reopens on it.
 
@@ -40,6 +41,26 @@ When a GPX contains named waypoints, a second bar tracks progress from one check
 - You are "finished" when within 25 m of the end of the route (less on very short routes).
 - If a route's start and finish are close together (a loop), the first fix is placed at the earliest matching point, and later fixes favour staying near where you already were.
 - The tracker follows the **planned line only**. If you cut a corner it will say `Off route` until you rejoin it.
+
+### Pace, ETA and messages
+
+- Timing starts once you have walked about 30 m. Pace and ETA appear 3 minutes later.
+- **Current pace** is averaged over the last 10 minutes (including stops), in mph, or km/h if you have tapped a bar to switch units.
+- **ETA** uses the average pace since you started, including stops, so it is steadier.
+- The message area cycles: pace (10 s), encouragement (12 s), pace (10 s), comparison (12 s). Each list is shuffled and used up before repeating.
+- Edit the wording in `messages.js`.
+
+### Poor GPS: step estimating
+
+Tap **Turn on step estimating** and allow motion access (iOS may ask again after a reload). When there has been no good fix for 10 seconds and you are still walking, progress is estimated from your steps. Stride length is learned while GPS is good. Estimates never trigger `Finished`, and the figure never goes backwards, so after an estimate overshoots it waits for GPS to catch up.
+
+### Restarts
+
+Progress and timing are saved every few seconds and resume if the app is reopened within 6 hours. After a practice, use **Route → Restart walk**.
+
+### Simulator
+
+**Simulate** replays the route at about 60 times speed, including a rest stop and a GPS dropout. Tap it again to stop; your real progress is put back.
 
 ## Choosing routes
 
@@ -93,6 +114,7 @@ To pick up a new name or icon label you must delete the Home Screen icon and add
 | Path | Purpose |
 | --- | --- |
 | `index.html` | The whole app (layout, styling and tracking logic) |
+| `messages.js` | Encouragements and distance comparisons |
 | `sw.js` | Service worker: offline caching |
 | `manifest.webmanifest` | Home Screen name and display settings |
 | `routes/*.gpx` | Your routes |
@@ -104,14 +126,22 @@ You can also run `node scripts/build-routes.mjs` yourself to rebuild the list.
 
 ## Offline behaviour
 
-The app and all listed routes are cached on the phone, so it keeps working with no signal. The route list is fetched fresh first, with a short timeout, so new routes appear quickly. The service worker ignores links added from other sites, so those are never cached. When you change `index.html`, bump `CACHE` in `sw.js` so phones pick up the new version promptly.
+The app and all listed routes are cached on the phone, so it keeps working with no signal. The route list is fetched fresh first, with a short timeout, so new routes appear quickly. The service worker ignores links added from other sites, so those are never cached. When you change `index.html` or `messages.js`, bump `CACHE` in `sw.js` so phones pick up the new version promptly.
 
 ## Small settings in the code
 
 - `ALT_MS` in `index.html`: how often the display alternates (default 5000 ms).
-- The finish tolerance and off-route distance are in the `render` and `onFix` functions.
+- The finish tolerance and off-route distance are in the `finishTol` and `onFix` functions.
 
 ## Version history
+
+**v0.7.0**
+- New layout, sized for iPad (portrait or landscape) and still usable on a phone.
+- GPS strip and a separate message area.
+- Current pace, ETA, encouragements and distance comparisons.
+- Step-based estimating when GPS is poor.
+- Progress survives a reload; new Restart walk button replaces Reset.
+- Faster simulator with a rest stop and GPS dropout.
 
 **v0.6.0**
 - Checkpoint bar: a second bar tracks progress between named waypoints, with the next checkpoint's name shown above it. It is hidden when a route has no checkpoints.
@@ -151,4 +181,4 @@ The app and all listed routes are cached on the phone, so it keeps working with 
 
 ## Planned
 
-- Possible later: pace and ETA, a "checkpoint reached" cue, and showing distance walked.
+- Possible later: spoken messages, a "checkpoint reached" cue, and showing distance walked.
