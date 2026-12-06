@@ -4,28 +4,29 @@ A phone web app that shows live progress along a pre-planned walking route, big 
 
 It works offline once loaded, uses only the phone's GPS, and is hosted for free on GitHub Pages. Live app: **https://nimble-snagger.github.io/AreWeThereYet/**
 
-Current version: **v0.7.1**.
+Current version: **v0.8.0**.
 
 ## What it does
 
 - Loads a route from a GPX file and matches your GPS position to the nearest point along it.
-- Shows progress as a large bar with the figure inside it. The text changes colour as the bar fills across it, so it stays readable.
-- Alternates every 5 seconds between **percentage complete** (e.g. `42.6%`) and **distance to go** (e.g. `5.7 mi`). Tap the bar to switch between miles and kilometres.
-- Moves in 0.2% steps, always rounded down. It only shows 100% when you have finished.
-- Shows distances in metres (rounded to 5 m) for the last 160 m of a leg or route, instead of "0.0 mi".
-- Shows a second, blue **checkpoint bar** below the main one when the route has named waypoints (see below).
-- Shows a GPS strip: green (good), orange (weak, or estimating from steps) or red (no usable GPS).
-- Shows a message area with current pace and ETA, taking turns with encouragements and distance comparisons. `Off route` and `Finished` take priority.
-- Keeps the screen awake while it is open.
-- Remembers the last route you chose and reopens on it.
+- **Three equal rows**, readable from a few metres away. Each bar row has three cells: a label (left), distance to go (middle) and % complete (right). In portrait the three cells stack as three lines.
+  1. **Total distance** bar. The text changes colour as the bar fills across it, so it stays readable.
+  2. **Next checkpoint** bar (the checkpoint's name is shown larger). Only shown when the route has named waypoints; otherwise the total bar takes the extra space.
+  3. **Info panel**, rotating through: pace and ETA (about 60 s), a fun distance comparison (20 s), pace and ETA again (60 s), then a funny encouragement (20 s). Items are shuffled so everything is used once before any repeats. Comparisons include Scout units (Scout lengths, arm-spans, fire-poking sticks, tents) and Forest of Dean places (Whitecroft to Parkend, Cannop Ponds laps, Mallards Pike, Go Ape zip runs, Perrygrove Railway and more).
+- **Border mode** (Menu, "Display and tools"): overall progress becomes a green line that fills round the screen edge. The numbers stay in the top row.
+- **Celebrations:** a 15 second colourful overlay at each checkpoint and each 10% of the route; a longer, bigger one at the finish. Slow glow only, no flashing, and reduced for people who set "reduce motion".
+- **Footer:** small GPS and on/off-route chips, step-counting status, the debug line (version, route, accuracy, fix age and so on), plus Simulate and Menu buttons.
+- Tap a bar to switch between miles and kilometres.
+- Shows distances in metres (rounded to 5 m) for the last 160 m of a leg or route.
+- Step-based estimating when GPS is poor. `Off route` and `Finished` take priority.
+- Keeps the screen awake, remembers the last route, and resumes progress after a reload (within 6 hours).
 
 ### The checkpoint bar
 
-When a GPX contains named waypoints, a second bar tracks progress from one checkpoint to the next:
+When a GPX contains named waypoints, the second bar tracks progress from one checkpoint to the next:
 
-- Above it is the name of the next checkpoint, for example `Next: Checkpoint 3 - Painswick`. Only the name is shown, not the description or coordinates.
-- It shows a whole-number percentage of the current leg, alternating every 5 seconds (in step with the main bar) with the distance to the next checkpoint.
-- Passing a checkpoint (within the same 25 m tolerance as the finish) moves it on to the next leg. On the last leg it targets the finish, and at the end it shows `Finished:` with the finish waypoint's name.
+- The left cell shows `Next checkpoint` and the checkpoint's name. The middle cell is the distance to it and the right cell the % of the current leg.
+- Passing a checkpoint (within the same 25 m tolerance as the finish) moves it on to the next leg. On the last leg it targets the finish.
 
 **Which waypoints count as checkpoints:** only waypoints that have a **name**. OS Maps creates an unnamed waypoint for every point you drop with snapping off; those are ignored. Either OS Maps export (track or route) works, because the waypoints are the same in both.
 
@@ -130,10 +131,19 @@ The app and all listed routes are cached on the phone, so it keeps working with 
 
 ## Small settings in the code
 
-- `ALT_MS` in `index.html`: how often the display alternates (default 5000 ms).
+- `CYCLE` in `index.html`: the info panel rotation and timings.
+- `messages.js`: all the encouragements, comparison units, Forest of Dean (`LOCAL`) and Scout (`SCOUT`) lists, and celebration lines. Add freely.
 - The finish tolerance and off-route distance are in the `finishTol` and `onFix` functions.
 
 ## Version history
+
+**v0.8.0**
+- Landscape-first redesign with three equal rows; labels inside the bars; portrait stacks the cells.
+- Optional green border progress mode.
+- Rotating info panel (pace/ETA most often, then comparisons and encouragements) with many new messages, Scout and Forest of Dean comparisons.
+- Celebrations for checkpoints, every 10% and the finish.
+- Footer with small GPS/route chips and debug line. Menu gains "Display and tools".
+- Code comments expanded throughout.
 
 **v0.7.1**
 - Message wording tweaks.

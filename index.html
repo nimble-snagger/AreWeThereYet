@@ -10,41 +10,106 @@
 <meta name="apple-mobile-web-app-title" content="AWTY?">
 <title>Are we there yet?</title>
 <style>
-:root{--bg:#000;--ink:#f2f7f2;--green:#35e07a;--track:#12301c;--dim:#7d9a86;--warn:#ffb020;--blue:#5ab0ff;--track2:#10233a}
+/* Colours. Sizes use vmin (1% of the shorter screen side) so the layout scales on any iPad or phone. */
+:root{--bg:#000;--ink:#f2f7f2;--green:#35e07a;--track:#12301c;--dim:#9db8a5;--warn:#ffb020;--blue:#5ab0ff;--track2:#10233a;--card:#0c1a12}
 *{box-sizing:border-box}
-html,body{height:100%;margin:0;background:var(--bg);color:var(--ink);
+html,body{height:100%;margin:0;background:var(--bg);color:var(--ink);overflow:hidden;
  font-family:"Helvetica Neue",Helvetica,Arial,sans-serif;-webkit-user-select:none;user-select:none}
-body{display:flex;flex-direction:column;justify-content:space-between;
- padding:calc(env(safe-area-inset-top,0px) + 2vh) 5vw calc(env(safe-area-inset-bottom,0px) + 1.5vh)}
-#bar,#bar2{position:relative;background:var(--track);border-radius:4vw;overflow:hidden;
- isolation:isolate;-webkit-transform:translateZ(0);transform:translateZ(0)}
-#bar{flex:1 1 auto;min-height:24vh;margin:1vh 0 1.5vh}
-#bar2{height:min(16vh,24vw);background:var(--track2)}
-#cp{display:none;margin:0 0 1.5vh}
-#cplabel{margin:0 0 1vh;font-size:min(5.4vw,3.4vh);font-weight:800;line-height:1.2}
-#fill,#fill2{position:absolute;left:0;top:0;bottom:0;width:0;background:var(--green);overflow:hidden;transition:width .5s linear}
-#fill2{background:var(--blue)}
-.t{position:absolute;left:0;top:0;height:100%;width:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;
- line-height:1;font-weight:900;font-variant-numeric:tabular-nums;white-space:nowrap;pointer-events:none}
-#txtl,#txtl2{color:var(--ink)}
-#txtd{color:#021208}
-#txtd2{color:#02101f}
-.cap{font-size:.28em;font-weight:700;margin-top:.12em}
-#meas{position:absolute;left:-9999px;top:0;visibility:hidden;white-space:nowrap;font-size:100px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1}
-#gps{height:5vh;border-radius:2vw;display:flex;align-items:center;justify-content:center;font-size:2.6vh;font-weight:800;color:#000;background:var(--warn)}
-#gps.good{background:var(--green)}
-#gps.none{background:#ff4d4d}
-#msg{height:19vh;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;
- font-weight:800;line-height:1.2;color:var(--ink)}
+
+/* Optional border progress: a track and a green line drawn round the screen edge (see drawEdge in the script) */
+#edge{display:none;position:fixed;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:0}
+#edge path{fill:none}
+#edgeT{stroke:var(--track)}
+#edgeF{stroke:var(--green)}
+
+/* The page is a column: bar, checkpoint bar, info panel, footer */
+#stage{position:absolute;left:0;top:0;right:0;bottom:0;z-index:1;display:flex;flex-direction:column;gap:1.5vmin;
+ padding:calc(env(safe-area-inset-top,0px) + 2vmin) calc(env(safe-area-inset-right,0px) + 2.2vmin) calc(env(safe-area-inset-bottom,0px) + 1.4vmin) calc(env(safe-area-inset-left,0px) + 2.2vmin)}
+body.edge #stage{padding:calc(env(safe-area-inset-top,0px) + 4.6vmin) calc(env(safe-area-inset-right,0px) + 4.8vmin) calc(env(safe-area-inset-bottom,0px) + 4vmin) calc(env(safe-area-inset-left,0px) + 4.8vmin)}
+.row{position:relative;flex:1 1 0;min-height:0;border-radius:4vmin;overflow:hidden}
+#bar{background:var(--track)}
+#bar2{display:none;background:var(--track2)}
+body.hascp #bar2{display:block}
+body.nocp #bar{flex-grow:2.1} /* no checkpoints: the main bar takes the checkpoint bar's space too */
+body.edge #bar{background:var(--card)}
+.bar{isolation:isolate;-webkit-transform:translateZ(0);transform:translateZ(0)}
+.fill{position:absolute;left:0;top:0;bottom:0;width:0;background:var(--green);overflow:hidden;transition:width .5s linear}
+#bar2 .fill{background:var(--blue)}
+body.edge #bar .fill{display:none}
+
+/* Each bar draws its text twice: a light copy over the track and a dark copy (inside the fill) over the colour */
+.layer{position:absolute;left:0;top:0;height:100%;width:100%;display:grid;grid-template-columns:1.1fr 1fr 1fr;color:var(--ink)}
+.layer.d{color:#021208}
+#bar2 .layer.d{color:#02101f}
+.c{min-width:0;min-height:0;display:flex;align-items:center;justify-content:center;padding:0 1vmin;line-height:1;pointer-events:none}
+.in{display:flex;flex-direction:column;align-items:center;max-width:100%;text-align:center}
+.lab{font-size:.4em;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--dim);margin-bottom:.25em}
+.d .lab{color:rgba(2,18,8,.72)}
+#bar2 .d .lab{color:rgba(2,16,31,.72)}
+.nm{font-weight:900;line-height:1.05}
+.big{font-weight:900;font-variant-numeric:tabular-nums;white-space:nowrap}
+.cap{font-size:.3em;font-weight:700;margin-top:.18em}
+
+/* Info panel: pace and ETA side by side, or a line of text (comparison, encouragement, warnings) */
+#info{background:var(--card);border:.3vmin solid #1d4a2c}
+#msg{position:absolute;left:0;top:0;width:100%;height:100%;padding:0 2.5vmin;display:flex;flex-direction:column;align-items:center;
+ justify-content:center;text-align:center;font-weight:800;line-height:1.2;color:var(--ink)}
 #msg.warn{color:var(--warn)}
 #msg.pace{color:var(--green);font-variant-numeric:tabular-nums}
-#msg div{max-width:100%}
 #msg.pace small{font-size:1em;color:var(--ink)}
+#msg div{max-width:100%}
 #msg small{display:block;font-size:.55em;color:var(--dim);margin-top:.2em}
-#motion{display:none;width:100%;margin:0 0 .6vh;padding:1.4vh;font:inherit;font-size:2.4vh;font-weight:800;color:var(--ink);
- background:var(--track2);border:2px solid var(--blue);border-radius:2vw}
-#dbg{font:11px/1.4 Menlo,monospace;color:var(--dim);text-align:center}
-#dbg button{font:inherit;color:var(--dim);background:none;border:1px solid var(--dim);border-radius:4px;padding:3px 10px;margin:4px 3px 0}
+#pace{display:none;position:absolute;left:0;top:0;width:100%;height:100%;grid-template-columns:1fr 1fr}
+.p1 .big{color:var(--green)}
+.p2 .big{color:var(--ink)}
+.p2.w .big{color:var(--warn)}
+.p1 .lab,.p2 .lab{font-size:.34em}
+
+/* Footer: small status chips, the debug line and buttons. A chip grows when something needs attention (.al) */
+#foot{flex:0 0 auto;display:flex;flex-wrap:wrap;align-items:center;gap:1vmin 1.4vmin}
+.chip{display:inline-block;padding:.9vmin 2vmin;border-radius:99px;font:inherit;font-size:max(14px,2.1vmin);font-weight:800;line-height:1.2;
+ white-space:nowrap;background:var(--track2);color:var(--ink);border:0}
+.chip.good{background:var(--green);color:#000}
+.chip.warn{background:var(--warn);color:#000}
+.chip.none{background:#ff4d4d;color:#000}
+.chip.al{font-size:max(22px,4.2vmin);padding:1.4vmin 3vmin}
+button.chip.dim{background:none;border:1px solid var(--dim);color:var(--dim);font-weight:700;min-height:44px;padding:0 2.4vmin}
+#motion{display:none}
+#dbgline{flex:1 1 20vw;min-width:0;font:max(11px,1.5vmin)/1.3 Menlo,monospace;color:var(--dim);text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#meas{position:absolute;left:-9999px;top:0;visibility:hidden}
+
+/* Portrait: the three cells in each bar stack as three lines; the debug line gets a row of its own */
+@media (orientation:portrait){
+ .layer{grid-template-columns:1fr;grid-template-rows:repeat(3,1fr)}
+ .c1 .in,.c2 .in,.c3 .in{flex-direction:row;align-items:baseline;gap:.4em}
+ .c1 .lab{margin:0;font-size:.5em}
+ .c1 .nm{white-space:nowrap}
+ .cap{margin-top:0;font-size:.36em}
+ #pace{grid-template-columns:1fr;grid-template-rows:1fr 1fr}
+ #dbgline{order:5;flex-basis:100%;white-space:normal;text-align:left}
+}
+
+/* Celebration: a full-screen overlay with confetti (canvas), a glowing card and big text */
+#celeb{display:none;position:fixed;left:0;top:0;width:100%;height:100%;z-index:30;background:rgba(0,0,0,.72)}
+#cv{position:absolute;left:0;top:0;width:100%;height:100%}
+#cc{position:absolute;left:50%;top:50%;width:88%;max-width:1400px;padding:3vmin 3vmin 2.4vmin;text-align:center;background:#06150d;
+ border:.9vmin solid var(--green);border-radius:6vmin;-webkit-transform:translate(-50%,-50%);transform:translate(-50%,-50%);
+ animation:pop .6s ease-out,glow 2.4s ease-in-out .6s infinite alternate;box-shadow:0 0 8vmin 1.5vmin rgba(53,224,122,.5)}
+#cc.fin{border-color:#ffe14d;box-shadow:0 0 10vmin 3vmin rgba(255,225,77,.5);animation:pop .8s ease-out,glowf 2.4s ease-in-out .8s infinite alternate}
+#ck{font-size:min(5vmin,7vw);font-weight:900;letter-spacing:.14em;color:var(--green)}
+#cc.fin #ck{color:#ffe14d}
+#ct{margin:.5vmin 0;font-weight:900;line-height:1.05;word-wrap:break-word}
+#cs{font-size:min(5.4vmin,6vw);font-weight:800;color:var(--warn)}
+#ch{margin-top:1.6vmin;font-size:min(2.6vmin,4vw);font-weight:600;color:var(--dim)}
+/* Slow pulses only (no flashing): the glow changes over about two seconds */
+@-webkit-keyframes pop{from{opacity:0;-webkit-transform:translate(-50%,-50%) scale(.55)}to{opacity:1;-webkit-transform:translate(-50%,-50%) scale(1)}}
+@keyframes pop{from{opacity:0;transform:translate(-50%,-50%) scale(.55)}to{opacity:1;transform:translate(-50%,-50%) scale(1)}}
+@-webkit-keyframes glow{from{box-shadow:0 0 5vmin .5vmin rgba(53,224,122,.35)}to{box-shadow:0 0 11vmin 2.5vmin rgba(53,224,122,.65)}}
+@keyframes glow{from{box-shadow:0 0 5vmin .5vmin rgba(53,224,122,.35)}to{box-shadow:0 0 11vmin 2.5vmin rgba(53,224,122,.65)}}
+@-webkit-keyframes glowf{from{box-shadow:0 0 6vmin 1vmin rgba(255,225,77,.35)}to{box-shadow:0 0 14vmin 4vmin rgba(255,225,77,.7)}}
+@keyframes glowf{from{box-shadow:0 0 6vmin 1vmin rgba(255,225,77,.35)}to{box-shadow:0 0 14vmin 4vmin rgba(255,225,77,.7)}}
+
+/* Route picker / menu */
 #picker{display:none;position:fixed;top:0;left:0;right:0;bottom:0;z-index:10;background:var(--bg);overflow-y:auto;
  -webkit-overflow-scrolling:touch;padding:calc(env(safe-area-inset-top,0px) + 3vh) 5vw calc(env(safe-area-inset-bottom,0px) + 3vh)}
 #picker h1{margin:0;font-size:min(7vw,5vh);font-weight:900}
@@ -55,7 +120,7 @@ body{display:flex;flex-direction:column;justify-content:space-between;
 #picker button.cur{border-color:var(--green)}
 #picker button.x{background:none;border:1px solid var(--dim);color:var(--dim);text-align:center;font-size:min(5vw,3.4vh);font-weight:600}
 #picker p{color:var(--warn);font-size:min(5vw,3.4vh);font-weight:600}
-#picker .row{display:flex;gap:2vw;align-items:stretch;margin:0 0 2vh}
+#picker .row{display:flex;gap:2vw;align-items:stretch;margin:0 0 2vh;position:static;flex:none;border-radius:0;overflow:visible}
 #picker .row button{margin:0}
 #picker .row button.rt{flex:1 1 auto;width:auto}
 #picker .row button.rm{flex:0 0 auto;width:auto;padding:0 4vw;text-align:center;background:none;border:1px solid var(--dim);color:var(--dim);font-size:min(4vw,2.6vh);font-weight:600}
@@ -71,24 +136,24 @@ body{display:flex;flex-direction:column;justify-content:space-between;
 </style>
 </head>
 <body>
-<div id="bar" onclick="toggleUnits()">
- <div id="fill"><div id="txtd" class="t"><div class="big"></div><div class="cap"></div></div></div>
- <div id="txtl" class="t"><div class="big"></div><div class="cap"></div></div>
-</div>
-<div id="cp" onclick="toggleUnits()">
- <div id="cplabel"></div>
- <div id="bar2">
-  <div id="fill2"><div id="txtd2" class="t"><div class="big"></div><div class="cap"></div></div></div>
-  <div id="txtl2" class="t"><div class="big"></div><div class="cap"></div></div>
+<svg id="edge" aria-hidden="true"><path id="edgeT"/><path id="edgeF"/></svg>
+<div id="stage">
+ <!-- Bar 1: whole route. Bar 2: current leg (only shown when the route has named checkpoints). The cells are built by the script. -->
+ <div class="row bar" id="bar" onclick="toggleUnits()"><div class="fill" id="fill"></div></div>
+ <div class="row bar" id="bar2" onclick="toggleUnits()"><div class="fill" id="fill2"></div></div>
+ <div class="row" id="info" onclick="toggleUnits()"><div id="msg">Loading route…</div><div id="pace"></div></div>
+ <div id="foot">
+  <span id="gps" class="chip">Waiting for GPS…</span>
+  <span id="onr" class="chip">No route</span>
+  <button id="motion" class="chip" onclick="enableMotion()">Tap to turn on step counting</button>
+  <div id="dbgline"></div>
+  <button class="chip dim" onclick="simToggle()">Simulate</button>
+  <button class="chip dim" onclick="showPicker()">Menu</button>
  </div>
 </div>
+<div id="celeb" onclick="endCeleb()"><canvas id="cv"></canvas>
+ <div id="cc"><div id="ck"></div><div id="ct"></div><div id="cs"></div><div id="ch">Tap to dismiss</div></div></div>
 <span id="meas"></span>
-<div id="gps">Waiting for GPS…</div>
-<div id="msg">Loading route…</div>
-<button id="motion" onclick="enableMotion()">Tap to turn on step estimating (for poor GPS)</button>
-<div id="dbg"><div id="dbgline"></div>
- <button onclick="showPicker()">Route</button><button onclick="simToggle()">Simulate</button></div>
-
 <div id="picker"></div>
 
 <script src="messages.js"></script>
@@ -100,7 +165,7 @@ body{display:flex;flex-direction:column;justify-content:space-between;
   3. Matching GPS fixes to the route (onFix)
   4. Step estimating for poor GPS
   5. Pace, ETA, and saving/resuming progress
-  6. Drawing the screen (render) and the message area
+  6. Drawing the screen (bars, border, footer), the info panel, and celebrations
   7. Simulator
   8. Choosing, adding and removing routes
   9. Start-up
@@ -114,7 +179,7 @@ body{display:flex;flex-direction:column;justify-content:space-between;
 // MI = metres per mile, R = Earth radius, DIR = bundled routes folder, KEY = remembers the chosen route
 // route = {p: points, x/y: flat-map coordinates, cum: distance to each point, cp: checkpoints}; total = route length
 // last = last GPS-matched position along the route; offCount = off-route fixes in a row
-var VERSION='v0.7.1', MI=1609.344, R=6371008.8, DIR='routes/', KEY='rt.route';
+var VERSION='v0.8.0', MI=1609.344, R=6371008.8, DIR='routes/', KEY='rt.route';
 var route=null,total=0,shown=0,last=null,offCount=0,useKm=false;
 var routes=null,cur=null,curName='',routeMsg='Loading route…',loadId=0,userRoutes=[],pickMsg=null,msgEl=null;
 var lastFixT=0,acc=null,dev=null,gpsMsg='',simT=null,off=false;
@@ -275,11 +340,15 @@ function onMotion(e){
  }
 }
 // Start receiving motion data. iOS only allows it after the user taps the button (enableMotion).
-function listenMotion(){if(!motionOn){motionOn=true;window.addEventListener('devicemotion',onMotion);}$('motion').style.display='none';}
+// The footer chip #motion shows the state: "Tap to turn on step counting" (iOS needs a tap), then "Steps on".
+function listenMotion(){
+ if(!motionOn){motionOn=true;window.addEventListener('devicemotion',onMotion);}
+ var m=$('motion');m.style.display='inline-block';m.textContent='Steps on';m.className='chip';m.disabled=true;
+}
 window.enableMotion=function(){
  DeviceMotionEvent.requestPermission().then(function(r){
-  if(r==='granted') listenMotion(); else $('motion').textContent='Motion access refused: GPS only';
- }).catch(function(){$('motion').textContent='Could not turn on step estimating';});
+  if(r==='granted') listenMotion(); else $('motion').textContent='Steps refused: GPS only';
+ }).catch(function(){$('motion').textContent='Steps unavailable';});
 };
 // ---- pace and ETA
 // ===== 5. Pace, ETA, saving and resuming =====
@@ -298,7 +367,6 @@ function paceInfo(){
  var t=now(),h=hist[0],cur=Math.max(0,shown-h[1])/((t-h[0])/1000),avg=(shown-s0)/((t-t0)/1000);
  return {cur:cur,avg:avg,eta:avg>0.2?new Date(t+(total-shown)/avg*1000):null};
 }
-function two(n){return (n<10?'0':'')+n;}
 // ---- saving progress, so a reload or accidental close can carry on
 function save(){
  if(simT||!route||(!shown&&!t0)) return;
@@ -319,51 +387,118 @@ function fmt(m,tot){
  if(m<(useKm?100:161)) return Math.round(m/5)*5+' m'; // final approach: metres, not '0.0 mi'
  return useKm?(m/1000).toFixed(1)+' km':(m/MI).toFixed(1)+' mi';
 }
-var T0=Date.now(), ALT_MS=5000, sizeCache={}, sizeCount=0;
-// Largest font size (px) at which `text` fits the bar's width and height
-function fitSize(text,bar){
- var bw=bar.clientWidth,bh=bar.clientHeight;
- if(!bw||!bh) return 40;
- var key=text+'|'+bw+'|'+bh; if(sizeCache[key]) return sizeCache[key];
- var m=$('meas'); m.textContent=text;
- var w=m.getBoundingClientRect().width||1, s=Math.max(10,Math.floor(Math.min(bh*0.5,bw*0.9*100/w)));
- if(sizeCount>300){sizeCache={};sizeCount=0;}
- sizeCache[key]=s; sizeCount++; return s;
-}
-function setLayer(el,big,cap,size){
- el.style.fontSize=size+'px';
- el.children[0].textContent=big; el.children[1].textContent=cap;
-}
-// Fill a bar and draw its text twice (light over the track, dark over the fill) so it is always legible
-function drawBar(bar,fill,txtl,txtd,fillPct,big,cap){
- fill.style.width=fillPct+'%';
- txtd.style.width=bar.clientWidth+'px';
- var sz=fitSize(big,bar); setLayer(txtl,big,cap,sz); setLayer(txtd,big,cap,sz);
-}
 // ===== 6. Drawing the screen =====
-// Runs twice a second: progress bar, checkpoint bar, GPS strip, message area, debug line
+// The screen is three big rows and a small footer:
+//   bar 1 = whole route, bar 2 = current leg (checkpoints), info panel = pace/ETA, comparisons, encouragements.
+// Each bar has three cells: a label, the distance to go, and the percentage. They sit side by side in landscape
+// and stack as three lines in portrait (the CSS does that; the script only measures whatever space it gets).
+// Every bar draws its text twice (a light copy over the track, a dark copy over the fill) so it is always readable.
+var PORT=false,fitCache={},fitCount=0,edgeOn=false,edgeLen=0,edgeKey='';
+function q(cell,i){return cell.firstChild.children[i];}            // child i (label/name/number/caption) of a cell
+function mkCell(cls,parts){                                         // a cell: <div class="c cls"><div class="in"> parts </div></div>
+ var c=document.createElement('div'),inn=document.createElement('div');
+ c.className='c '+cls;inn.className='in';c.appendChild(inn);
+ parts.forEach(function(p){var d=document.createElement('div');d.className=p;inn.appendChild(d);});
+ return c;
+}
+function mkLayer(dark){                                             // one text layer: label+name, distance, percentage
+ var l=document.createElement('div');
+ l.className='layer'+(dark?' d':'');
+ l.appendChild(mkCell('c1',['lab','nm']));
+ l.appendChild(mkCell('c2',['big','cap']));
+ l.appendChild(mkCell('c3',['big','cap']));
+ return l;
+}
+function mkBar(id){                                                 // light layer on the track, dark layer inside the fill
+ var bar=$(id),fill=bar.querySelector('.fill'),L=mkLayer(false),D=mkLayer(true);
+ bar.insertBefore(L,fill);fill.appendChild(D);
+ return {bar:bar,fill:fill,L:L,D:D};
+}
+var B1=mkBar('bar'),B2=mkBar('bar2');
+var PC=[mkCell('p1',['lab','big']),mkCell('p2',['lab','big'])];     // the two pace/ETA cells in the info panel
+PC.forEach(function(c){$('pace').appendChild(c);});
+function norm(s){return String(s).replace(/\d/g,'0');}             // digits are all the same width, so size is cached per shape
+// Largest font size (px) at which a cell's content fits inside the cell. `start` gives the first size to try.
+// Sizes are remembered per text shape and cell size, so the (slow) measuring only happens when something changes.
+function fitSize(cell,key,start){
+ var cw=cell.clientWidth,ch=cell.clientHeight; if(!cw||!ch) return 0;
+ var k=key+'|'+cw+'x'+ch,s=fitCache[k];
+ if(!s){
+  var inn=cell.firstChild; s=Math.floor(start(cw,ch)); inn.style.fontSize=s+'px';
+  while(s>9&&(inn.scrollWidth>inn.clientWidth+1||inn.offsetHeight>ch)){s=Math.floor(s*0.94);inn.style.fontSize=s+'px';}
+  if(++fitCount>500){fitCache={};fitCount=0;}
+  fitCache[k]=s;
+ }
+ return s;
+}
+function numStart(w,h){return Math.min(h*0.75,w*0.5);}             // first size to try for numbers
+function nameStart(w,h){return Math.min(h*0.4,w*0.25);}             // first size to try for names/labels
+// Fill a bar to pct% and write its text. t = {lab, nm, d, dc, p, pc}: label, name, distance, distance caption, percent, percent caption
+function setBar(b,pct,t){
+ b.fill.style.width=pct+'%';
+ b.D.style.width=b.bar.clientWidth+'px';                            // the dark copy must be as wide as the whole bar
+ [b.L,b.D].forEach(function(L){
+  var c=L.children;
+  q(c[0],0).textContent=t.lab;q(c[0],1).textContent=t.nm;
+  q(c[1],0).textContent=t.d;q(c[1],1).textContent=t.dc;
+  q(c[2],0).textContent=t.p;q(c[2],1).textContent=t.pc;
+ });
+ var c=b.L.children,P=PORT?'p':'l';
+ var sn=fitSize(c[0],'n|'+P+'|'+t.lab+'|'+t.nm,nameStart);
+ var sd=fitSize(c[1],'d|'+P+'|'+norm(t.d)+'|'+t.dc,numStart),sp=fitSize(c[2],'p|'+P+'|'+norm(t.p)+'|'+t.pc,numStart);
+ var sx=(sd&&sp)?Math.min(sd,sp):(sd||sp);                          // distance and percentage always share one size
+ [b.L,b.D].forEach(function(L){
+  if(sn) L.children[0].firstChild.style.fontSize=sn+'px';
+  if(sx){L.children[1].firstChild.style.fontSize=sx+'px';L.children[2].firstChild.style.fontSize=sx+'px';}
+ });
+}
+// Border progress: a rounded rectangle round the screen edge, starting at the top centre and going clockwise.
+// The green line is drawn as a dash whose length is the fraction of the whole perimeter walked.
+function drawEdge(frac){
+ var svg=$('edge');
+ if(!edgeOn){svg.style.display='none';return;}
+ svg.style.display='block';
+ var w=window.innerWidth,h=window.innerHeight,k=w+'x'+h;
+ if(k!==edgeKey){                                                   // only rebuild the path when the screen size changes
+  edgeKey=k;
+  var m=Math.min(w,h),sw=Math.max(8,Math.round(m*0.02)),ins=sw/2+Math.round(m*0.006),r=Math.round(m*0.035);
+  var x0=ins,y0=ins,x1=w-ins,y1=h-ins;
+  var d='M'+w/2+','+y0+' H'+(x1-r)+' Q'+x1+','+y0+' '+x1+','+(y0+r)+' V'+(y1-r)+' Q'+x1+','+y1+' '+(x1-r)+','+y1+
+   ' H'+(x0+r)+' Q'+x0+','+y1+' '+x0+','+(y1-r)+' V'+(y0+r)+' Q'+x0+','+y0+' '+(x0+r)+','+y0+' Z';
+  svg.setAttribute('viewBox','0 0 '+w+' '+h);
+  ['edgeT','edgeF'].forEach(function(id){var p=$(id);p.setAttribute('d',d);p.style.strokeWidth=sw;});
+  edgeLen=$('edgeF').getTotalLength();
+ }
+ $('edgeF').style.strokeDasharray=(edgeLen*Math.max(0,Math.min(1,frac)))+' '+(edgeLen+10);
+}
+function two(n){return (n<10?'0':'')+n;}
+function eta12(d){var h=d.getHours();return (h%12||12)+':'+two(d.getMinutes())+' '+(h>=12?'pm':'am');}  // 12-hour clock, e.g. 11:48 pm
+// Runs twice a second: both bars, the border, the footer chips, the info panel, celebrations, the debug line
 function render(){
  track();
- var tol=finishTol(), done=total&&shown>=total-tol;
+ PORT=window.innerHeight>window.innerWidth;
+ var tol=finishTol(),done=!!total&&shown>=total-tol;
  var cp=route&&route.cp&&route.cp.length?route.cp:null;
- $('cp').style.display=cp?'block':'none'; // show the checkpoint bar first so the main bar is measured at its final size
+ var cl=document.body.classList;
+ cl.toggle('hascp',!!cp);cl.toggle('nocp',!cp);cl.toggle('edge',edgeOn);
  // Percentage moves in 0.2% steps, always rounded down, and only reaches 100% when finished
  var pctSteps=total?Math.min(499,Math.floor(shown/total*500)):0;
  var pctTxt=!route?'--%':(done?'100%':(pctSteps/5).toFixed(1)+'%');
- var showDist=!!route&&!done&&Math.floor((Date.now()-T0)/ALT_MS)%2===1;
- var big=showDist?fmt(Math.max(0,total-shown)):pctTxt, cap=!route?'':(showDist?'to go':'complete');
- drawBar($('bar'),$('fill'),$('txtl'),$('txtd'),total?(done?100:shown/total*100):0,big,cap);
+ // Bar 1: whole route. In border mode the bar is just a number card (the border shows the progress instead).
+ setBar(B1,edgeOn?0:(total?(done?100:shown/total*100):0),
+  {lab:'Overall',nm:'Total distance',d:!route?'--':(done?'Done!':fmt(Math.max(0,total-shown))),dc:(!route||done)?'':'to go',
+   p:pctTxt,pc:route?'complete':''});
+ drawEdge(total?(done?1:shown/total):0);
  if(cp){
   // Current leg: from the previous checkpoint to the next one. A checkpoint counts as reached within the same tolerance as the finish.
   var k=0; while(k<cp.length-1&&shown>=cp[k].s-tol) k++;
-  var st=k?cp[k-1].s:0, en=cp[k].s, frac=en>st?Math.max(0,Math.min(1,(shown-st)/(en-st))):1;
+  var st=k?cp[k-1].s:0,en=cp[k].s,frac=en>st?Math.max(0,Math.min(1,(shown-st)/(en-st))):1;
   var legPct=done?100:Math.min(99,Math.floor(frac*100));
-  $('cplabel').textContent=(done?'Finished: ':'Next: ')+cp[k].n;
-  drawBar($('bar2'),$('fill2'),$('txtl2'),$('txtd2'),done?100:frac*100,
-   showDist?fmt(Math.max(0,en-shown)):legPct+'%',showDist?'to go':'complete');
+  setBar(B2,done?100:frac*100,
+   {lab:done?'Finished':'Next checkpoint',nm:cp[k].n,d:done?'Done!':fmt(Math.max(0,en-shown)),dc:done?'':'to go',p:legPct+'%',pc:'complete'});
  }
+ // Footer chips: GPS wording only in the GPS chip; route state in its own chip
  var age=lastFixT?Math.round((now()-lastFixT)/1000):null;
- // GPS strip: GPS wording only
  var g=$('gps'),gt,gc='';
  if(gpsMsg){gt=gpsMsg;gc='none';}
  else if(age===null) gt='Waiting for GPS…';
@@ -371,16 +506,26 @@ function render(){
  else if(estimating()) gt='Poor GPS: estimating from steps';
  else if(age<=15&&acc<=100) gt='Weak GPS';
  else {gt=age>15?'No GPS signal':'GPS too weak';gc='none';}
- g.textContent=gt;g.className=gc;
- renderMsg(done);
+ g.textContent=gt;g.className='chip'+(gc?' '+gc:' warn')+(gc==='none'?' al':'');
+ var ot,oc;
+ if(!route){ot='No route';oc='warn';}
+ else if(off){ot='OFF ROUTE';oc='none al';}
+ else if(base===null){ot='Finding you…';oc='warn';}
+ else {ot='On route';oc='good';}
+ $('onr').textContent=ot;$('onr').className='chip '+oc;
+ renderInfo(done);
+ checkCeleb();
  $('dbgline').textContent=VERSION+(curName?' | '+curName:'')+' | acc '+(acc===null?'-':Math.round(acc)+'m')+' | fix '+(age===null?'-':age+'s')+
   ' | pos '+(shown/1000).toFixed(2)+'/'+(total/1000).toFixed(2)+'km | off-route by '+(dev===null?'-':Math.round(dev)+'m')+
   ' | steps '+steps+' @ '+stride.toFixed(2)+'m'+(simT?' | SIM':'');
  if(Date.now()-lastSave>5000){lastSave=Date.now();save();}
 }
-// ---- message area: warnings first, otherwise pace/ETA taking turns with cheers and comparisons
-var SLOTS=['pace','cheer','pace','compare'],DUR={pace:10000,cheer:12000,compare:12000};
-var slot=0,slotT=0,slotText='',bags={},msgKey='';
+// ---- info panel: warnings first, otherwise a repeating cycle. Pace+ETA (60 s), a distance comparison (20 s),
+// pace+ETA again (60 s), an encouragement (20 s). Each list is shuffled and used up before repeating (see pick).
+// Change the timings here: [what, milliseconds].
+var CYCLE=[['pace',60000],['compare',20000],['pace',60000],['cheer',20000]];
+var slot=CYCLE.length-1,slotT=0,slotText='',bags={},msgKey='';     // slot starts "before the first" so the cycle opens on pace
+var LEADS=["Still to go: {x}.","What's left is about {x}.","That's about {x} still to walk.","Only {x} to go!","About {x} left. You've got this."];
 function pick(name,list){ // shuffled: everything is shown once before anything repeats
  var b=bags[name];
  if(!b||!b.length){
@@ -389,18 +534,30 @@ function pick(name,list){ // shuffled: everything is shown once before anything 
  }
  return b.pop();
 }
+function fmtN(n){return n<10?String(Math.round(n*10)/10):big(n);}  // 7.6 for small counts, 12,400 for big ones
+// A comparison for m metres still to go. Comparisons that give a silly number (under 1.5, or over 100,000) are skipped.
 function comparison(m){
- var c=pick('cmp',UNITS.concat(ODD));
- if(typeof c==='function') return c(m);
- return 'Still to go: '+c[1].replace('{n}',big(m/c[0]))+'.';
+ var pool=UNITS.concat(LOCAL,SCOUT,ODD);
+ for(var tries=0;tries<pool.length;tries++){
+  var c=pick('cmp',pool),t=null;
+  if(typeof c==='function') t=c(m);
+  else{
+   var n=m/c[0];
+   if(n>=1.5&&n<=100000) t=LEADS[Math.floor(Math.random()*LEADS.length)].replace('{x}',c[1].replace('{n}',fmtN(n)));
+  }
+  if(t) return t;
+ }
+ return null;
 }
 function nextSlot(){
- slot=(slot+1)%SLOTS.length;slotT=Date.now();
- var k=SLOTS[slot],m=total-shown;
- slotText=k==='cheer'?pick('cheer',CHEERS):k==='compare'?(m>600?comparison(m):pick('cheer',CHEERS)):'';
+ slot=(slot+1)%CYCLE.length;slotT=Date.now();
+ var k=CYCLE[slot][0],m=total-shown;
+ slotText=k==='cheer'?pick('cheer',CHEERS):k==='compare'?(m>600?(comparison(m)||pick('cheer',CHEERS)):pick('cheer',CHEERS)):'';
 }
+// Show a line of text in the info panel, as large as fits. main = the text, sub = smaller second line, cls = colour class
 function show(main,sub,cls){
  var el=$('msg'),key=main+'|'+sub+'|'+cls+'|'+el.clientWidth+'x'+el.clientHeight;
+ $('pace').style.display='none';el.style.display='flex';
  if(key===msgKey) return;
  msgKey=key;el.className=cls||'';el.innerHTML='';
  var d=document.createElement('div');d.textContent=main;el.appendChild(d);
@@ -409,20 +566,131 @@ function show(main,sub,cls){
  d.style.fontSize=sz+'px';
  while(sz>12&&(d.offsetHeight>el.clientHeight||d.scrollWidth>el.clientWidth)){sz-=2;d.style.fontSize=sz+'px';}
 }
-function renderMsg(done){
+// Show pace and ETA side by side (stacked in portrait). warn colours the ETA orange (used for "Get moving!")
+function showPace(pace,eta,warn){
+ $('msg').style.display='none';msgKey='';$('pace').style.display='grid';
+ q(PC[0],0).textContent='Pace';q(PC[0],1).textContent=pace;
+ q(PC[1],0).textContent='ETA';q(PC[1],1).textContent=eta;
+ PC[1].classList.toggle('w',!!warn);
+ var P=PORT?'p':'l',st=function(w,h){return Math.min(h*0.6,w*0.4);};
+ var s0=fitSize(PC[0],'q|'+P+'|'+norm(pace),st),s1=fitSize(PC[1],'q|'+P+'|'+norm(eta),st),s=(s0&&s1)?Math.min(s0,s1):(s0||s1);
+ if(s){PC[0].firstChild.style.fontSize=s+'px';PC[1].firstChild.style.fontSize=s+'px';}
+}
+function renderInfo(done){
  if(!route) return show(routeMsg||'Loading route…','','warn');
  if(done) return show('You made it! Finished!',t0?'Brilliant walking, everyone.':'','pace');
  if(off) return show('Off route','Head back to the planned path','warn');
  if(base===null) return show('Waiting to find you on the route…','','');
- if(!slotT||Date.now()-slotT>=DUR[SLOTS[slot]]) nextSlot();
- if(SLOTS[slot]!=='pace') return show(slotText,'','');
+ if(!slotT||Date.now()-slotT>=CYCLE[slot][1]) nextSlot();
+ if(CYCLE[slot][0]!=='pace') return show(slotText,'','');
  if(!t0) return show('Ready when you are. Start walking!','','pace');
  var p=paceInfo();
  if(!p) return show('Working out pace…','','pace');
- var v=p.cur*3600/(useKm?1000:MI);
- show('Current pace '+v.toFixed(1)+(useKm?' km/h':' mph'),
-  p.eta?'ETA '+two(p.eta.getHours())+':'+two(p.eta.getMinutes()):'ETA: get moving to find out','pace');
+ var v=p.cur*3600/(useKm?1000:MI);                                  // current pace over about the last 10 minutes; drops during a stop
+ showPace(v.toFixed(1)+(useKm?' km/h':' mph'),p.eta?eta12(p.eta):'Get moving!',!p.eta);
 }
+// ---- celebrations: a 15-second colourful overlay for each checkpoint and each 10% of the route; a bigger, longer one at the finish.
+// celeb.set remembers what has already been celebrated, so nothing repeats after a reload or when GPS jumps about.
+var celeb={set:{},timer:0,on:false,fin:false},CEL_MS=15000,FIN_MS=45000;
+// Everything reached so far, as keys: 'c<i>' interior checkpoint i, 'p<n>' n*10%, 'f' the finish
+function achieved(){
+ var out=[],tol=finishTol();
+ if(!route||!total) return out;
+ if(route.cp) route.cp.forEach(function(c,i){if(i<route.cp.length-1&&shown>=c.s-tol) out.push('c'+i);});
+ for(var n=1;n<10;n++) if(shown>=total*n/10) out.push('p'+n);
+ if(shown>=total-tol) out.push('f');
+ return out;
+}
+function syncCeleb(){celeb.set={};achieved().forEach(function(k){celeb.set[k]=1;});}   // mark all current progress as already celebrated
+function tmpl(s,v){return s.replace(/\{(\w)\}/g,function(m,k){return v[k]===undefined?m:v[k];});}
+function checkCeleb(){
+ if(!route) return;
+ if(!t0){syncCeleb();return;}                                       // not started walking yet: never celebrate a jump to a mid-route start
+ var a=achieved(),fresh=a.filter(function(k){return !celeb.set[k];});
+ if(!fresh.length) return;
+ a.forEach(function(k){celeb.set[k]=1;});
+ var cps=fresh.filter(function(k){return k[0]==='c';}),ps=fresh.filter(function(k){return k[0]==='p';});
+ var r=fmt(Math.max(0,total-shown)),n=route.cp?route.cp.length-1:0;
+ if(fresh.indexOf('f')>=0) return celebrate({fin:1,kicker:'YOU DID IT!',title:'FINISHED!',sub:FIN_LINES[Math.floor(Math.random()*FIN_LINES.length)],ms:FIN_MS});
+ var pn=ps.length?parseInt(ps[ps.length-1].slice(1),10):0;
+ if(cps.length){
+  var i=parseInt(cps[cps.length-1].slice(1),10);
+  var sub=tmpl(CP_LINES[Math.floor(Math.random()*CP_LINES.length)],{k:i+1,n:n,r:r});
+  if(pn) sub+=' '+(pn*10)+'% done!';                                // checkpoint and 10% mark together: one celebration
+  return celebrate({kicker:'CHECKPOINT REACHED!',title:route.cp[i].n,sub:sub,ms:CEL_MS});
+ }
+ if(pn===5) return celebrate({kicker:'MILESTONE!',title:'HALFWAY!',sub:'Half done, half to go. '+r+' left!',ms:CEL_MS});
+ celebrate({kicker:'MILESTONE!',title:(pn*10)+'% done!',sub:tmpl(MILE_LINES[Math.floor(Math.random()*MILE_LINES.length)],{p:pn*10,r:r}),ms:CEL_MS});
+}
+// Confetti (and, at the finish, fireworks) drawn on a canvas. Particles are {x,y,vx,vy,...}; speeds are pixels per second.
+var fx={raf:0,parts:[],t0:0,ms:0,fin:false,last:0,nextBurst:0,acc:0,ctx:null,dpr:1,w:0,h:0};
+var COLS=['#35e07a','#5ab0ff','#ffb020','#ff6fae','#ffe14d','#ffffff','#b78cff'];
+function addConfetti(initial){
+ if(fx.parts.length>700) return;
+ fx.parts.push({x:Math.random()*fx.w,y:initial?-Math.random()*fx.h*0.6:-20,vx:(Math.random()-.5)*70,vy:90+Math.random()*150,
+  w:8+Math.random()*10,h:14+Math.random()*14,rot:Math.random()*6,vr:(Math.random()-.5)*7,col:COLS[Math.floor(Math.random()*COLS.length)],burst:0});
+}
+function addBurst(){                                                // a firework: a ring of sparks that fall and fade
+ var x=fx.w*(0.15+Math.random()*0.7),y=fx.h*(0.12+Math.random()*0.38),col=COLS[Math.floor(Math.random()*COLS.length)];
+ for(var i=0;i<64&&fx.parts.length<700;i++){
+  var a=i/64*Math.PI*2,sp=120+Math.random()*240;
+  fx.parts.push({x:x,y:y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,life:1.3+Math.random()*.9,max:2.2,col:col,burst:1});
+ }
+}
+function fxLoop(){
+ fx.raf=requestAnimationFrame(fxLoop);
+ var now=Date.now(),dt=Math.min(.05,(now-fx.last)/1000),el=now-fx.t0,c=fx.ctx,i;
+ fx.last=now;
+ c.setTransform(fx.dpr,0,0,fx.dpr,0,0);c.clearRect(0,0,fx.w,fx.h);
+ if(el<fx.ms*0.8){                                                  // keep adding confetti until the last fifth, then let it all fall
+  fx.acc+=dt*(fx.fin?100:50);
+  while(fx.acc>=1){addConfetti(false);fx.acc--;}
+  if(fx.fin&&now>=fx.nextBurst){addBurst();fx.nextBurst=now+450+Math.random()*500;}
+ }
+ for(i=fx.parts.length-1;i>=0;i--){
+  var p=fx.parts[i];
+  if(p.burst){
+   p.vy+=260*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vx*=.985;p.life-=dt;
+   if(p.life<=0){fx.parts.splice(i,1);continue;}
+   c.globalAlpha=Math.min(1,p.life/1.0);c.fillStyle=p.col;c.fillRect(p.x-2.5,p.y-2.5,5,5);c.globalAlpha=1;
+  }else{
+   p.x+=(p.vx+Math.sin(p.rot)*25)*dt;p.y+=p.vy*dt;p.rot+=p.vr*dt;
+   if(p.y>fx.h+30){fx.parts.splice(i,1);continue;}
+   c.save();c.translate(p.x,p.y);c.rotate(p.rot);c.fillStyle=p.col;c.fillRect(-p.w/2,-p.h/2,p.w,p.h);c.restore();
+  }
+ }
+}
+function fxStart(ms,fin){
+ var cv=$('cv'),dpr=Math.min(2,window.devicePixelRatio||1),i;
+ fx.dpr=dpr;fx.w=window.innerWidth;fx.h=window.innerHeight;cv.width=fx.w*dpr;cv.height=fx.h*dpr;
+ fx.ctx=cv.getContext('2d');fx.parts=[];fx.t0=fx.last=Date.now();fx.ms=ms;fx.fin=fin;fx.acc=0;fx.nextBurst=fx.t0+400;
+ if(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;   // respect "reduce motion": card only
+ for(i=0;i<150;i++) addConfetti(true);
+ fxLoop();
+}
+// Show the celebration. s = {kicker, title, sub, ms, fin}. A new one replaces an older one, except nothing interrupts the finish.
+window.celebrate=function(s){
+ if(celeb.on&&celeb.fin&&!s.fin) return;
+ clearTimeout(celeb.timer);cancelAnimationFrame(fx.raf);
+ celeb.on=true;celeb.fin=!!s.fin;
+ $('ck').textContent=s.kicker;$('ct').textContent=s.title;$('cs').textContent=s.sub||'';
+ $('cc').className=s.fin?'fin':'';
+ $('celeb').style.display='block';
+ var ct=$('ct'),maxH=window.innerHeight*(s.fin?0.34:0.3),sz=Math.floor(Math.min(window.innerHeight*0.17,window.innerWidth*0.16));
+ ct.style.fontSize=sz+'px';                                         // the title is as big as fits (long checkpoint names wrap)
+ while(sz>20&&(ct.scrollHeight>maxH||ct.scrollWidth>ct.clientWidth)){sz=Math.floor(sz*0.93);ct.style.fontSize=sz+'px';}
+ fxStart(s.ms,!!s.fin);
+ celeb.timer=setTimeout(window.endCeleb,s.ms);
+};
+window.endCeleb=function(){
+ clearTimeout(celeb.timer);cancelAnimationFrame(fx.raf);
+ celeb.on=false;celeb.fin=false;$('celeb').style.display='none';
+};
+// Menu previews, so you can see them without walking: a checkpoint celebration and the finish
+window.previewCeleb=function(fin){
+ if(fin) celebrate({fin:1,kicker:'YOU DID IT!',title:'FINISHED!',sub:FIN_LINES[0],ms:FIN_MS});
+ else celebrate({kicker:'CHECKPOINT REACHED!',title:'Sample Checkpoint',sub:'Checkpoint 3 of 8 done. 4.2 mi to go! 40% done!',ms:CEL_MS});
+};
 function pointAt(s){
  var c=route.cum,i=0; while(i<c.length-2&&c[i+1]<s) i++;
  var f=(s-c[i])/((c[i+1]-c[i])||1),a=route.p[i],b=route.p[i+1];
@@ -434,7 +702,7 @@ function pointAt(s){
 function stopSim(){
  if(!simT) return;
  clearInterval(simT);simT=null;clockOffset=0;
- resetProgress();if(route) restore(); // put the real walk back
+ resetProgress();if(route){restore();syncCeleb();} // put the real walk back (without replaying celebrations)
 }
 window.simToggle=function(){
  if(!route) return;
@@ -453,12 +721,15 @@ window.simToggle=function(){
   if(s>=total){clearInterval(simT);simT=-1;} // stay finished until Simulate is tapped again
  },250);
 };
-window.resetProgress=function(){shown=0;last=null;offCount=0;off=false;dev=null;base=null;t0=0;s0=0;hist=[];goodT=0;lastFixT=0;acc=null;learnS=null;slotT=0;};
+// Clear all walk state (progress, timing, message cycle, what has been celebrated) ready for a fresh start
+window.resetProgress=function(){shown=0;last=null;offCount=0;off=false;dev=null;base=null;t0=0;s0=0;hist=[];goodT=0;lastFixT=0;acc=null;learnS=null;slotT=0;slot=CYCLE.length-1;celeb.set={};};
 window.restartWalk=function(){
  if(!confirm('Restart the walk? Progress, pace and timing will be cleared.')) return;
  stopSim();clearSaved();resetProgress();hidePicker();
 };
 window.toggleUnits=function(){useKm=!useKm;};
+// Border progress on/off (remembered). The bars switch layout the next time the screen is drawn.
+window.toggleEdge=function(){edgeOn=!edgeOn;try{localStorage.setItem('rt.edge',edgeOn?'1':'0');}catch(e){}showPicker();};
 
 // ===== 8. Choosing, adding and removing routes =====
 // Storage calls are wrapped in try/catch because the browser can refuse them
@@ -485,14 +756,14 @@ function loadRoute(f,name){
  return fetchTxt(DIR+f).then(function(t){
   if(id!==loadId) return;
   var g=parseFull(t),p=g.pts; if(p.length<2) throw new Error('no points');
-  build(p);setCp(g.wpts);routeMsg='';store(f);restore();
+  build(p);setCp(g.wpts);routeMsg='';store(f);restore();syncCeleb();
  }).catch(function(){if(id===loadId) routeMsg='Route file failed to load';});
 }
 function loadUserRoute(r){
  ++loadId;
  stopSim();
  route=null;total=0;resetProgress();cur='user:'+r.id;curName=r.name;
- build(r.pts);setCp(r.w);routeMsg='';store(cur);restore();
+ build(r.pts);setCp(r.w);routeMsg='';store(cur);restore();syncCeleb();
 }
 function openRoute(r){if(r.pts) loadUserRoute(r); else loadRoute(r.file,r.name);}
 function selectRoute(r){
@@ -566,6 +837,14 @@ window.showPicker=function(){
   if(r.user){var x=el('button','rm','Remove',row);x.onclick=function(){removeRoute(r)};}
  });
  if(route){var rs=el('button','act','Restart walk');rs.onclick=restartWalk;}
+ // Display and tools: the border-progress switch, the simulator and previews of the celebrations
+ el('h3','','Display and tools');
+ var eb=el('button','act','Border progress: '+(edgeOn?'ON':'OFF')+' (tap to switch)');eb.onclick=toggleEdge;
+ if(route){
+  var sb=el('button','act',simT?'Stop simulation':'Start simulation');sb.onclick=function(){hidePicker();simToggle();};
+  var c1=el('button','act','Preview a checkpoint celebration');c1.onclick=function(){hidePicker();previewCeleb(false);};
+  var c2=el('button','act','Preview the finish celebration');c2.onclick=function(){hidePicker();previewCeleb(true);};
+ }
  el('h3','','Add a route');
  fi=el('input'); fi.type='file'; fi.style.display='none';
  fi.onchange=function(){
@@ -617,10 +896,11 @@ wake(); document.addEventListener('visibilitychange',function(){if(!document.hid
 if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function(){});
 try{var sv=parseFloat(localStorage.getItem('rt.stride'));if(sv>0.4&&sv<1.2) stride=sv;}catch(e){}
 if(window.DeviceMotionEvent){
- if(typeof DeviceMotionEvent.requestPermission==='function') $('motion').style.display='block'; else listenMotion();
+ if(typeof DeviceMotionEvent.requestPermission==='function') {var mb=$('motion');mb.style.display='inline-block';mb.className='chip warn';} else listenMotion();
 }
 window.addEventListener('pagehide',save);
 document.addEventListener('visibilitychange',function(){if(document.hidden) save();});
+try{edgeOn=localStorage.getItem('rt.edge')==='1';}catch(e){}
 setInterval(render,500); render();
 })();
 </script>

@@ -1,4 +1,5 @@
 // Message lists for "Are we there yet?". Edit freely: one line per message. Keep it clean, this is for Scouts.
+// Lists: CHEERS (encouragements), UNITS / LOCAL / SCOUT (length comparisons), ODD (comparisons worked out by code), and the celebration lines at the end.
 // If you change this file, bump CACHE in sw.js.
 var CHEERS=[
 "Left foot, right foot. You're getting the hang of this!",
@@ -72,7 +73,66 @@ var CHEERS=[
 "If you're happy and you know it, keep on walking.",
 "Snack break? Eat it on the move, superstar.",
 "You're a walking machine. Please do not beep.",
-"Proud of you. Don't make it weird."
+"Proud of you. Don't make it weird.",
+"Be prepared! For what? More walking.",
+"A Scout is cheerful. Yes, even uphill.",
+"Good turn of the day: give the person behind you a smile.",
+"Patrol check: is everyone still here? Count heads. Count again.",
+"Torches on, spirits up, patrol together.",
+"Walking in the dark is just camping with extra steps.",
+"Night walkers: Scouts, owls and bakers. Good company.",
+"Look up! The stars don't even need batteries.",
+"Count the stars. Lose count. Count again. Keep walking.",
+"Torch pointing down, please, not into friends' eyes.",
+"Marshmallows are strictly for finishers.",
+"Hot chocolate is loading. Walking makes it load faster.",
+"Camp rule one: keep going. Camp rule two: see rule one.",
+"Hum a camp song. Quietly. The sheep are asleep.",
+"Tell a ghost story. A very short, very silly one.",
+"Trip hazard ahead: the ground. Watch for it.",
+"Share the jelly babies. It's in the Scout Law. Probably.",
+"Biscuits are 40% morale. That's science.",
+"Whoever carries the snacks is the real hero.",
+"If your legs say stop, tell them there's a surprise party at the end.",
+"This is the bit you'll be talking about tomorrow.",
+"Walk now, brag later.",
+"Your boots have seen things tonight.",
+"Look back. You've already come all that way!",
+"Everyone's a bit tired. Everyone's still going. That's teamwork.",
+"No one ever said, 'I wish I'd walked less.'",
+"Watch out for tree roots. They love an audience.",
+"That rustling? Probably a squirrel. Probably.",
+"Take a deep breath. The fresh air is free.",
+"Swing those arms! You're a walking windmill.",
+"Tell the person in front they're doing a great job. Loudly.",
+"Think about chairs. Lovely, comfy chairs.",
+"You're not tired, you're charging up.",
+"Slow and steady wins. Steady and fast wins sooner.",
+"Left, right, left, right. Now sing it.",
+"You've done more steps tonight than your sofa has all year.",
+"Hot spot on your foot? Tell a leader early. A plaster beats a blister.",
+"Feeling chilly? Zip up, hat on, keep moving.",
+"Stay with your patrol and stay on the path. Easy.",
+"Look one step ahead, not at your toes. Pro tip.",
+"Very good! Have a sticker. (Imaginary, sadly.)",
+"Aww, look at you go. Isn't that nice?",
+"Oh, you're walking! Well done, that's the whole idea.",
+"Gold star for effort. Silver star for tidy laces.",
+"Shall we have a little clap for the feet?",
+"Top marks for plodding. Genuinely.",
+"You look so grown-up with your little rucksack.",
+"Who's a good walker? You are! You are!",
+"That's it! Left foot, then right foot. Genius.",
+"Bats are out tonight. You're louder than them. Be proud.",
+"Foxes are watching. They're impressed.",
+"Don't forget to look around. The dark is full of tiny wonders.",
+"Remember your first camp? Look at you now, striding through the night.",
+"Patrol motto for tonight: forward!",
+"Trust the route. The route trusts you.",
+"Quiet voices if you pass houses, please. Sleeping neighbours!",
+"A walking stick is just a stick with ambition.",
+"Look at the person next to you. Give a thumbs up. Go on.",
+"You're making this look easy. Don't tell the hills."
 ];
 // Distance comparisons: [length in metres, text]. {n} is replaced by how many fit into the distance left.
 var UNITS=[
@@ -97,10 +157,40 @@ var UNITS=[
 [73,"{n} jumbo jets, nose to tail"],
 [0.0225,"{n} pound coins"],
 [0.6,"{n} sausage dogs"],
-[4,"{n} small cars, parked politely"]
+[4,"{n} small cars, parked politely"],
+[18.3,"{n} ten-pin bowling lanes"],
+[3.6,"{n} snooker tables"],
+[1.75,"{n} bicycles, nose to tail"],
+[0.8,"{n} skateboards"],
+[3.8,"{n} Minis, bumper to bumper"],
+[4.6,"{n} black cabs, bumper to bumper"],
+[0.297,"{n} sheets of A4 paper, end to end"],
+[0.067,"{n} tennis balls"],
+[0.043,"{n} golf balls"],
+[0.055,"{n} Jaffa Cakes"],
+[0.075,"{n} chocolate digestives"],
+[0.65,"{n} baguettes"],
+[0.12,"{n} sausages"],
+[0.08,"{n} fish fingers"],
+[2.4,"{n} cows, nose to tail"],
+[0.25,"{n} hedgehogs, in a very long conga"],
+[0.7,"{n} badgers, nose to tail"],
+[1.2,"{n} otters, nose to tail"],
+[1.1,"{n} Labradors, nose to tail"],
+[6,"{n} African elephants, trunk to tail"],
+[26,"{n} Diplodocuses, nose to tail"],
+[2.7,"{n} grand pianos, end to end"],
+[18,"{n} narrowboats, bow to stern"],
+[135,"{n} London Eyes, tipped on their side"],
+[93,"{n} Statues of Liberty, lying down"],
+[310,"{n} Shards, laid flat"],
+[52,"{n} Nelson's Columns, toppled over"],
+[20,"{n} Angels of the North, one on top of another"]
 ];
 // Other comparisons: each is a function of metres left, returning a sentence.
 function big(v){return Math.round(v).toLocaleString('en-GB');}
+// A length of time in words: seconds, minutes or hours, whichever reads best
+function dur(s){return s<90?big(s)+' seconds':s<5400?big(s/60)+' minutes':(s/3600).toFixed(1)+' hours';}
 var ODD=[
 function(m){return "What's left is just "+(m/1.496e11*100).toFixed(7)+"% of the distance to the Sun.";},
 function(m){return "What's left is just "+(m/3.844e8*100).toFixed(4)+"% of the distance to the Moon.";},
@@ -111,5 +201,53 @@ function(m){return "What's left is "+(m/8849).toFixed(1)+" times the height of E
 function(m){return "Roughly "+big(m/0.7)+" more steps. Don't count them. Or do.";},
 function(m){return "A tortoise would take about "+(m/0.07/3600).toFixed(0)+" hours from here.";},
 function(m){return "That's "+(m/408000*100).toFixed(2)+"% of the way up to the Space Station.";},
-function(m){return "Sound would cover it in "+big(m/343)+" seconds. Try shouting.";}
+function(m){return "Sound would cover it in "+big(m/343)+" seconds. Try shouting.";},
+function(m){return "A jumbo jet would fly the rest in about "+dur(m/250)+".";},
+function(m){return "Usain Bolt would sprint it in "+dur(m/10.4)+". Then he'd need a sit down.";},
+function(m){return "A marathon runner would do it in about "+dur(m/5.5)+". You're doing it with snacks.";},
+function(m){var p=m/42195*100;return p<100?"What's left is just "+(p<10?p.toFixed(1):Math.round(p))+"% of a marathon. Easy.":null;}
 ];
+
+// Local comparisons: places and attractions near the Forest of Dean. [length in metres, text]. Distances checked against
+// Forestry England, Go Ape, the Dean Forest Railway and Perrygrove Railway (Dec 2026); approximate where noted.
+var LOCAL=[
+[1700,"{n} walks from Whitecroft to Parkend"],                        // about a mile by the railway; the two stations are about 1.7 km apart
+[1609,"{n} trips from Parkend up to Cannop Ponds"],                   // about 1 mile (B4234)
+[2000,"{n} laps of the Cannop Ponds loop"],                           // 1.2 miles / 2 km
+[800,"{n} strolls along the Mallards Pike lakeside path"],            // 0.8 km
+[180,"{n} runs down the longest zip wire at Go Ape Mallards Pike"],   // longest zip 180 m
+[120,"{n} runs down the big zip wire at Go Ape Beechenhurst"],        // longest zip 120 m
+[1200,"{n} one-way rides on the Perrygrove Railway"],                 // about 3/4 mile
+[2400,"{n} round trips on the Perrygrove Railway"],                   // 1.5 miles round trip
+[6840,"{n} trips along the whole Dean Forest Railway, Lydney to Parkend"], // 4.25 miles
+[7700,"{n} times round the full Forest of Dean Sculpture Trail"],     // 7.7 km / 4.8 miles
+[1000,"{n} walks from Beechenhurst up to Speech House"],              // link path, 1 km
+[3000,"{n} walks from Mallards Pike to Wenchford"],                   // 3 km
+[3300,"{n} walks from Christchurch to Symonds Yat Rock"],             // 3.3 km / 2 miles
+[5000,"{n} of the Soudley Circles walks (the 3-mile ones)"],          // 5 km each
+[1.5,"{n} Forest of Dean wild boar, nose to tail"]                    // roughly 1.5 m each
+];
+// Scout comparisons: all approximate (a Scout is about 1.5 m, a tent about 3 m, and so on). Please keep names of real people out of these.
+var SCOUT=[
+[1.5,"{n} Scouts lying head to toe"],
+[1.5,"{n} Scout arm-spans"],
+[1.75,"{n} leaders lying head to toe"],
+[1,"{n} fire-poking sticks, end to end"],
+[3,"{n} patrol tents, pitched in a row"],
+[0.2,"{n} tent pegs, end to end"],
+[2.5,"{n} guy ropes, stretched out"],
+[1.8,"{n} sleeping mats, rolled out"],
+[2.2,"{n} sleeping bags, laid end to end"],
+[0.7,"{n} rucksacks, lying in a line"],
+[0.3,"{n} walking boots, heel to toe"],
+[0.2,"{n} mess tins, in a row"],
+[0.03,"{n} jelly babies, end to end"],
+[0.035,"{n} marshmallows, in a line"]
+];
+// Lines for the celebration card. {k} = checkpoint number, {n} = number of checkpoints, {r} = distance left, {p} = percent done.
+var CP_LINES=["Checkpoint {k} of {n} done. {r} to go!","Well done, team! {r} still to go.","That's one leg down. {r} to go!",
+"Brilliant! Another checkpoint in the bag. {r} to go.","Checkpoint crew: you are amazing. {r} left!","Onwards! {r} to go.",
+"Tick! That's {k} of {n}. {r} left.","Great walking, everyone. {r} to go!"];
+var MILE_LINES=["{p}% done! {r} to go.","Another 10% in the bag! {r} to go.","{p}% of the way there. Keep it up!","Look how far you've come! {r} left.",
+"Brilliant stuff. {r} still to go.","Ten more percent closer. {r} to go!","Smashing it! {p}% done.","Great teamwork: {p}% complete!"];
+var FIN_LINES=["Absolutely brilliant walking, everyone!","Every single step counted. Well done, team!","You walked it! Give yourselves a huge cheer!","Legends, all of you. Time to celebrate!"];
