@@ -4,7 +4,7 @@ A phone web app that shows live progress along a pre-planned walking route, big 
 
 It works offline once loaded, uses only the phone's GPS, and is hosted for free on GitHub Pages. Live app: **https://nimble-snagger.github.io/AreWeThereYet/**
 
-Current version: **v0.8.0**.
+Current version: **v0.8.1**.
 
 ## What it does
 
@@ -136,6 +136,9 @@ The app and all listed routes are cached on the phone, so it keeps working with 
 - The finish tolerance and off-route distance are in the `finishTol` and `onFix` functions.
 
 ## Version history
+
+**v0.8.1**
+- Footer debug line wraps onto two lines instead of being cut off.
 
 **v0.8.0**
 - Landscape-first redesign with three equal rows; labels inside the bars; portrait stacks the cells.
