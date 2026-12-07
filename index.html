@@ -11,7 +11,8 @@
 <title>Are we there yet?</title>
 <style>
 /* Colours. Sizes use vmin (1% of the shorter screen side) so the layout scales on any iPad or phone. */
-:root{--bg:#000;--ink:#f2f7f2;--green:#35e07a;--track:#12301c;--dim:#9db8a5;--warn:#ffb020;--blue:#5ab0ff;--track2:#10233a;--card:#0c1a12}
+:root{--bg:#0b110e;--ink:#eaf0ec;--green:#35e07a;--track:#11261b;--dim:#9db8a5;--warn:#ffb020;--blue:#5ab0ff;--track2:#0f2036;--card:#0e1812;
+ --gfill:#1c6b3d;--bfill:#1d58a0;--lab:#d3e0d7}  /* --gfill/--bfill: deep bar fills; --lab: secondary text (titles, captions) */
 *{box-sizing:border-box}
 html,body{height:100%;margin:0;background:var(--bg);color:var(--ink);overflow:hidden;
  font-family:"Helvetica Neue",Helvetica,Arial,sans-serif;-webkit-user-select:none;user-select:none}
@@ -28,39 +29,43 @@ html,body{height:100%;margin:0;background:var(--bg);color:var(--ink);overflow:hi
 body.edge #stage{padding:calc(env(safe-area-inset-top,0px) + 4.6vmin) calc(env(safe-area-inset-right,0px) + 4.8vmin) calc(env(safe-area-inset-bottom,0px) + 4vmin) calc(env(safe-area-inset-left,0px) + 4.8vmin)}
 .row{position:relative;flex:1 1 0;min-height:0;border-radius:4vmin;overflow:hidden}
 #bar{background:var(--track)}
-#bar2{display:none;background:var(--track2)}
+#bar2{display:none;background:var(--track2);flex-grow:1.45} /* the checkpoint bar is the biggest row; total bar and info panel are equal */
 body.hascp #bar2{display:block}
-body.nocp #bar{flex-grow:2.1} /* no checkpoints: the main bar takes the checkpoint bar's space too */
+body.nocp #bar{flex-grow:2.45} /* no checkpoints: the main bar takes the checkpoint bar's space too */
 body.edge #bar{background:var(--card)}
 .bar{isolation:isolate;-webkit-transform:translateZ(0);transform:translateZ(0)}
-.fill{position:absolute;left:0;top:0;bottom:0;width:0;background:var(--green);overflow:hidden;transition:width .5s linear}
-#bar2 .fill{background:var(--blue)}
+.fill{position:absolute;left:0;top:0;bottom:0;width:0;background:var(--gfill);transition:width .5s linear}
+#bar2 .fill{background:var(--bfill)}
 body.edge #bar .fill{display:none}
 
-/* Each bar draws its text twice: a light copy over the track and a dark copy (inside the fill) over the colour */
-.layer{position:absolute;left:0;top:0;height:100%;width:100%;display:grid;grid-template-columns:1.1fr 1fr 1fr;color:var(--ink)}
-.layer.d{color:#021208}
-#bar2 .layer.d{color:#02101f}
+/* Each bar's text layer sits over the fill: a title strip across the top (it scrolls if too long),
+   then the percentage (the main figure) and the distance to go side by side. Text is light on both fill and track. */
+.layer{position:absolute;left:0;top:0;width:100%;height:100%;display:grid;grid-template-columns:1.5fr 1fr;grid-template-rows:27% 1fr;color:var(--ink)}
 .c{min-width:0;min-height:0;display:flex;align-items:center;justify-content:center;padding:0 1vmin;line-height:1;pointer-events:none}
+.c.c2,.c.c3{padding:0 2.4vmin}   /* breathing room beside the bar edges */
+.c.ttl{grid-column:1/3;justify-content:flex-start;padding:0 2.6vmin;overflow:hidden;white-space:nowrap}
+.ts{display:inline-block;white-space:nowrap}
+.tl{font-weight:800;font-size:.8em;letter-spacing:.1em;text-transform:uppercase;color:var(--lab);margin-right:.8em}
+.tn{font-weight:900;font-size:1.1em}
+.ts.sc{animation:tsc 12s ease-in-out infinite alternate}   /* long name: slides to the end and back (--sh = distance, set by script) */
+@keyframes tsc{0%,12%{transform:translateX(0)}88%,100%{transform:translateX(var(--sh))}}
+@media (prefers-reduced-motion:reduce){.ts.sc{animation:none}}
 .in{display:flex;flex-direction:column;align-items:center;max-width:100%;text-align:center}
 .lab{font-size:.4em;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--dim);margin-bottom:.25em}
-.d .lab{color:rgba(2,18,8,.72)}
-#bar2 .d .lab{color:rgba(2,16,31,.72)}
-.nm{font-weight:900;line-height:1.05}
-.big{font-weight:900;font-variant-numeric:tabular-nums;white-space:nowrap}
-.cap{font-size:.3em;font-weight:700;margin-top:.18em}
+.big{font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+.cap{font-size:calc(.24em + 1.5vmin);font-weight:700;margin-top:.15em;color:var(--lab)}   /* "to go" etc.: scales with the number but never tiny */
 
 /* Info panel: pace and ETA side by side, or a line of text (comparison, encouragement, warnings) */
-#info{background:var(--card);border:.3vmin solid #1d4a2c}
+#info{background:none} /* no box: whitespace separates it from the bars */
 #msg{position:absolute;left:0;top:0;width:100%;height:100%;padding:0 2.5vmin;display:flex;flex-direction:column;align-items:center;
  justify-content:center;text-align:center;font-weight:800;line-height:1.2;color:var(--ink)}
 #msg.warn{color:var(--warn)}
-#msg.pace{color:var(--green);font-variant-numeric:tabular-nums}
+#msg.pace{color:var(--ink);font-variant-numeric:tabular-nums}
 #msg.pace small{font-size:1em;color:var(--ink)}
 #msg div{max-width:100%}
 #msg small{display:block;font-size:.55em;color:var(--dim);margin-top:.2em}
 #pace{display:none;position:absolute;left:0;top:0;width:100%;height:100%;grid-template-columns:1fr 1fr}
-.p1 .big{color:var(--green)}
+.p1 .big{color:var(--ink)}
 .p2 .big{color:var(--ink)}
 .p2.w .big{color:var(--warn)}
 .p1 .lab,.p2 .lab{font-size:.34em}
@@ -69,24 +74,22 @@ body.edge #bar .fill{display:none}
 #foot{flex:0 0 auto;display:flex;flex-wrap:wrap;align-items:center;gap:1vmin 1.4vmin}
 .chip{display:inline-block;padding:.9vmin 2vmin;border-radius:99px;font:inherit;font-size:max(14px,2.1vmin);font-weight:800;line-height:1.2;
  white-space:nowrap;background:var(--track2);color:var(--ink);border:0}
-.chip.good{background:var(--green);color:#000}
+.chip.good{background:none;color:var(--dim);padding-left:0;font-weight:700}  /* all well: a quiet dot and word, not a bright pill */
+.chip.good::before{content:'';display:inline-block;width:.6em;height:.6em;border-radius:50%;background:var(--green);margin-right:.5em}
 .chip.warn{background:var(--warn);color:#000}
 .chip.none{background:#ff4d4d;color:#000}
 .chip.al{font-size:max(22px,4.2vmin);padding:1.4vmin 3vmin}
 button.chip.dim{background:none;border:1px solid var(--dim);color:var(--dim);font-weight:700;min-height:44px;padding:0 2.4vmin}
 #motion{display:none}
-#dbgline{flex:1 1 20vw;min-width:0;font:max(11px,1.5vmin)/1.3 Menlo,monospace;color:var(--dim);text-align:center;overflow:hidden;white-space:normal;word-break:break-word;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}  /* wraps onto up to two lines (v0.8.1) */
+#dbgline{order:5;flex:1 0 100%;min-width:0;font:max(11px,1.5vmin)/1.3 Menlo,monospace;color:var(--dim);text-align:left;overflow:hidden;word-break:break-word;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}  /* its own row under the chips, up to two lines */
+#foot .chip.dim,#simx{margin-left:auto}
+#simx{display:none;min-height:44px;font-size:max(16px,2.6vmin);padding:0 3vmin}  /* shown only while simulating */
 #meas{position:absolute;left:-9999px;top:0;visibility:hidden}
 
-/* Portrait: the three cells in each bar stack as three lines; the debug line gets a row of its own */
+/* Portrait: same layout, but the stats row is a little less wide and pace/ETA stack */
 @media (orientation:portrait){
- .layer{grid-template-columns:1fr;grid-template-rows:repeat(3,1fr)}
- .c1 .in,.c2 .in,.c3 .in{flex-direction:row;align-items:baseline;gap:.4em}
- .c1 .lab{margin:0;font-size:.5em}
- .c1 .nm{white-space:nowrap}
- .cap{margin-top:0;font-size:.36em}
+ .layer{grid-template-columns:1.25fr 1fr;grid-template-rows:24% 1fr}
  #pace{grid-template-columns:1fr;grid-template-rows:1fr 1fr}
- #dbgline{order:5;flex-basis:100%;white-space:normal;text-align:left}
 }
 
 /* Celebration: a full-screen overlay with confetti (canvas), a glowing card and big text */
@@ -145,9 +148,9 @@ button.chip.dim{background:none;border:1px solid var(--dim);color:var(--dim);fon
  <div id="foot">
   <span id="gps" class="chip">Waiting for GPS…</span>
   <span id="onr" class="chip">No route</span>
-  <button id="motion" class="chip" onclick="enableMotion()">Tap to turn on step counting</button>
+  <button id="motion" class="chip" onclick="enableMotion()">Tap to enable step counting</button>
   <div id="dbgline"></div>
-  <button class="chip dim" onclick="simToggle()">Simulate</button>
+  <button id="simx" class="chip warn" onclick="simToggle()">Exit simulation</button>
   <button class="chip dim" onclick="showPicker()">Menu</button>
  </div>
 </div>
@@ -179,7 +182,7 @@ button.chip.dim{background:none;border:1px solid var(--dim);color:var(--dim);fon
 // MI = metres per mile, R = Earth radius, DIR = bundled routes folder, KEY = remembers the chosen route
 // route = {p: points, x/y: flat-map coordinates, cum: distance to each point, cp: checkpoints}; total = route length
 // last = last GPS-matched position along the route; offCount = off-route fixes in a row
-var VERSION='v0.8.1', MI=1609.344, R=6371008.8, DIR='routes/', KEY='rt.route';
+var VERSION='v0.9.0', MI=1609.344, R=6371008.8, DIR='routes/', KEY='rt.route';
 var route=null,total=0,shown=0,last=null,offCount=0,useKm=false;
 var routes=null,cur=null,curName='',routeMsg='Loading route…',loadId=0,userRoutes=[],pickMsg=null,msgEl=null;
 var lastFixT=0,acc=null,dev=null,gpsMsg='',simT=null,off=false;
@@ -340,10 +343,10 @@ function onMotion(e){
  }
 }
 // Start receiving motion data. iOS only allows it after the user taps the button (enableMotion).
-// The footer chip #motion shows the state: "Tap to turn on step counting" (iOS needs a tap), then "Steps on".
+// The footer chip #motion shows the state: "Tap to enable step counting" (iOS needs a tap), then "Steps on".
 function listenMotion(){
  if(!motionOn){motionOn=true;window.addEventListener('devicemotion',onMotion);}
- var m=$('motion');m.style.display='inline-block';m.textContent='Steps on';m.className='chip';m.disabled=true;
+ var m=$('motion');m.style.display='inline-block';m.textContent='Steps on';m.className='chip good';m.disabled=true;
 }
 window.enableMotion=function(){
  DeviceMotionEvent.requestPermission().then(function(r){
@@ -392,7 +395,7 @@ function fmt(m,tot){
 //   bar 1 = whole route, bar 2 = current leg (checkpoints), info panel = pace/ETA, comparisons, encouragements.
 // Each bar has three cells: a label, the distance to go, and the percentage. They sit side by side in landscape
 // and stack as three lines in portrait (the CSS does that; the script only measures whatever space it gets).
-// Every bar draws its text twice (a light copy over the track, a dark copy over the fill) so it is always readable.
+// Each bar is a title strip (label + name) over a percentage cell and a distance cell, on top of a coloured fill.
 var PORT=false,fitCache={},fitCount=0,edgeOn=false,edgeLen=0,edgeKey='';
 function q(cell,i){return cell.firstChild.children[i];}            // child i (label/name/number/caption) of a cell
 function mkCell(cls,parts){                                         // a cell: <div class="c cls"><div class="in"> parts </div></div>
@@ -401,18 +404,19 @@ function mkCell(cls,parts){                                         // a cell: <
  parts.forEach(function(p){var d=document.createElement('div');d.className=p;inn.appendChild(d);});
  return c;
 }
-function mkLayer(dark){                                             // one text layer: label+name, distance, percentage
- var l=document.createElement('div');
- l.className='layer'+(dark?' d':'');
- l.appendChild(mkCell('c1',['lab','nm']));
- l.appendChild(mkCell('c2',['big','cap']));
- l.appendChild(mkCell('c3',['big','cap']));
+function mkLayer(){                                                 // one text layer: title strip, percentage, distance
+ var l=document.createElement('div'),t=document.createElement('div'),s=document.createElement('span');
+ l.className='layer';t.className='c ttl';s.className='ts';
+ ['tl','tn'].forEach(function(c){var b=document.createElement('b');b.className=c;s.appendChild(b);});   // label and name
+ t.appendChild(s);l.appendChild(t);
+ l.appendChild(mkCell('c2',['big','cap']));                         // percentage (the main figure)
+ l.appendChild(mkCell('c3',['big','cap']));                         // distance to go
  return l;
 }
-function mkBar(id){                                                 // light layer on the track, dark layer inside the fill
- var bar=$(id),fill=bar.querySelector('.fill'),L=mkLayer(false),D=mkLayer(true);
- bar.insertBefore(L,fill);fill.appendChild(D);
- return {bar:bar,fill:fill,L:L,D:D};
+function mkBar(id){                                                 // the text layer goes on top of the fill
+ var bar=$(id),fill=bar.querySelector('.fill'),L=mkLayer();
+ bar.appendChild(L);
+ return {bar:bar,fill:fill,L:L,tk:''};
 }
 var B1=mkBar('bar'),B2=mkBar('bar2');
 var PC=[mkCell('p1',['lab','big']),mkCell('p2',['lab','big'])];     // the two pace/ETA cells in the info panel
@@ -431,26 +435,31 @@ function fitSize(cell,key,start){
  }
  return s;
 }
-function numStart(w,h){return Math.min(h*0.75,w*0.5);}             // first size to try for numbers
-function nameStart(w,h){return Math.min(h*0.4,w*0.25);}             // first size to try for names/labels
-// Fill a bar to pct% and write its text. t = {lab, nm, d, dc, p, pc}: label, name, distance, distance caption, percent, percent caption
+function numStart(w,h){return Math.min(h*0.66,w*0.5);}             // first size to try for numbers
+// Fill a bar to pct% and write its text. t = {lab, nm, d, dc, p, pc}: title label, title name, distance, distance caption, percent, percent caption
 function setBar(b,pct,t){
  b.fill.style.width=pct+'%';
- b.D.style.width=b.bar.clientWidth+'px';                            // the dark copy must be as wide as the whole bar
- [b.L,b.D].forEach(function(L){
-  var c=L.children;
-  q(c[0],0).textContent=t.lab;q(c[0],1).textContent=t.nm;
-  q(c[1],0).textContent=t.d;q(c[1],1).textContent=t.dc;
-  q(c[2],0).textContent=t.p;q(c[2],1).textContent=t.pc;
- });
- var c=b.L.children,P=PORT?'p':'l';
- var sn=fitSize(c[0],'n|'+P+'|'+t.lab+'|'+t.nm,nameStart);
- var sd=fitSize(c[1],'d|'+P+'|'+norm(t.d)+'|'+t.dc,numStart),sp=fitSize(c[2],'p|'+P+'|'+norm(t.p)+'|'+t.pc,numStart);
- var sx=(sd&&sp)?Math.min(sd,sp):(sd||sp);                          // distance and percentage always share one size
- [b.L,b.D].forEach(function(L){
-  if(sn) L.children[0].firstChild.style.fontSize=sn+'px';
-  if(sx){L.children[1].firstChild.style.fontSize=sx+'px';L.children[2].firstChild.style.fontSize=sx+'px';}
- });
+ var c=b.L.children,ts=c[0].firstChild;
+ if(ts.children[0].textContent!==t.lab) ts.children[0].textContent=t.lab;
+ if(ts.children[1].textContent!==t.nm) ts.children[1].textContent=t.nm;
+ q(c[1],0).textContent=t.p;q(c[1],1).textContent=t.pc;
+ q(c[2],0).textContent=t.d;q(c[2],1).textContent=t.dc;
+ if(!c[0].clientWidth) return;                                      // bar hidden (no checkpoints): nothing to measure
+ // Title: a readable size tied to the bar. If it is wider than the strip it slides to the end and back instead of wrapping.
+ var fs=Math.round(Math.max(15,Math.min(b.bar.clientHeight*0.12,b.bar.clientWidth*0.045)));
+ c[0].style.fontSize=fs+'px';
+ var tk=t.lab+'|'+t.nm+'|'+fs+'|'+c[0].clientWidth;
+ if(tk!==b.tk){                                                     // re-measure only when the title or size changed
+  b.tk=tk;ts.classList.remove('sc');
+  var pad=Math.min(window.innerWidth,window.innerHeight)*0.026,over=ts.offsetWidth-(c[0].clientWidth-2*pad);
+  if(over>2){ts.style.setProperty('--sh',(-Math.ceil(over))+'px');ts.style.animationDuration=(6+over/45)+'s';ts.classList.add('sc');}
+ }
+ // Numbers: the percentage is the main figure; the distance is never bigger than about 60% of it
+ var P=PORT?'p':'l';
+ var sp=fitSize(c[1],'p|'+P+'|'+norm(t.p)+'|'+t.pc,numStart),sd=fitSize(c[2],'d|'+P+'|'+norm(t.d)+'|'+t.dc,numStart);
+ if(sp&&sd) sd=Math.min(sd,Math.round(sp*0.6));
+ if(sp) c[1].firstChild.style.fontSize=sp+'px';
+ if(sd) c[2].firstChild.style.fontSize=sd+'px';
 }
 // Border progress: a rounded rectangle round the screen edge, starting at the top centre and going clockwise.
 // The green line is drawn as a dash whose length is the fraction of the whole perimeter walked.
@@ -486,7 +495,7 @@ function render(){
  var pctTxt=!route?'--%':(done?'100%':(pctSteps/5).toFixed(1)+'%');
  // Bar 1: whole route. In border mode the bar is just a number card (the border shows the progress instead).
  setBar(B1,edgeOn?0:(total?(done?100:shown/total*100):0),
-  {lab:'Overall',nm:'Total distance',d:!route?'--':(done?'Done!':fmt(Math.max(0,total-shown))),dc:(!route||done)?'':'to go',
+  {lab:'Whole route',nm:'',d:!route?'--':(done?'Done!':fmt(Math.max(0,total-shown))),dc:(!route||done)?'':'to go',
    p:pctTxt,pc:route?'complete':''});
  drawEdge(total?(done?1:shown/total):0);
  if(cp){
@@ -495,7 +504,7 @@ function render(){
   var st=k?cp[k-1].s:0,en=cp[k].s,frac=en>st?Math.max(0,Math.min(1,(shown-st)/(en-st))):1;
   var legPct=done?100:Math.min(99,Math.floor(frac*100));
   setBar(B2,done?100:frac*100,
-   {lab:done?'Finished':'Next checkpoint',nm:cp[k].n,d:done?'Done!':fmt(Math.max(0,en-shown)),dc:done?'':'to go',p:legPct+'%',pc:'complete'});
+   {lab:done?'Finished':'Next checkpoint',nm:cp[k].n,d:done?'Done!':fmt(Math.max(0,en-shown)),dc:done?'':'to go',p:legPct+'%',pc:'of this leg'});
  }
  // Footer chips: GPS wording only in the GPS chip; route state in its own chip
  var age=lastFixT?Math.round((now()-lastFixT)/1000):null;
@@ -515,6 +524,7 @@ function render(){
  $('onr').textContent=ot;$('onr').className='chip '+oc;
  renderInfo(done);
  checkCeleb();
+ $('simx').style.display=simT?'inline-block':'none';   // exit button only while simulating
  $('dbgline').textContent=VERSION+(curName?' | '+curName:'')+' | acc '+(acc===null?'-':Math.round(acc)+'m')+' | fix '+(age===null?'-':age+'s')+
   ' | pos '+(shown/1000).toFixed(2)+'/'+(total/1000).toFixed(2)+'km | off-route by '+(dev===null?'-':Math.round(dev)+'m')+
   ' | steps '+steps+' @ '+stride.toFixed(2)+'m'+(simT?' | SIM':'');

@@ -4,7 +4,7 @@ A phone web app that shows live progress along a pre-planned walking route, big 
 
 It works offline once loaded, uses only the phone's GPS, and is hosted for free on GitHub Pages. Live app: **https://nimble-snagger.github.io/AreWeThereYet/**
 
-Current version: **v0.8.1**.
+Current version: **v0.9.0**.
 
 ## What it does
 
@@ -136,6 +136,14 @@ The app and all listed routes are cached on the phone, so it keeps working with 
 - The finish tolerance and off-route distance are in the `finishTol` and `onFix` functions.
 
 ## Version history
+
+**v0.9.0**
+- Calmer layout: the checkpoint bar is the biggest row; the total bar and the info panel are equal. Deeper bar fills, off-white text on both fill and track (no more colour flip), no box round the info panel.
+- Each bar has a title strip inside it ("Whole route"; "Next checkpoint" plus the name). A name too long for the strip slides to the end and back instead of wrapping.
+- Percentage is now the main figure in each bar, with the distance to go smaller beside it. Captions ("to go", "of this leg") are larger.
+- Footer: GPS and route chips are a quiet dot and word when all is well (a filled pill when not). The debug line has its own row, up to two lines.
+- Step-counting button now reads "Tap to enable step counting".
+- Simulate now lives only in the Menu; while simulating, an "Exit simulation" button appears in the footer.
 
 **v0.8.1**
 - Footer debug line wraps onto two lines instead of being cut off.
